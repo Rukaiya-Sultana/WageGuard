@@ -6,9 +6,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run",
+    "test:browser": "node --test tests/workflow.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.2",
+    "@fontsource-variable/manrope": "^6.0.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "jspdf": "^4.2.1",

@@ -1,69 +1,46 @@
-import Image from "next/image";
+import Link from "next/link";
+import { ArrowDown, ArrowRight, Calculator, FileCheck, Fingerprint, ScanSearch, ShieldCheck } from "lucide-react";
+import { ActionLink, Brand } from "@/components/brand";
+import { Preview } from "@/components/preview";
+
+const steps = [
+  { icon: Calculator, title: "Enter your pay details", text: "Use one pay period. Add your regular pay, overtime hours and rate, allowances, and deductions." },
+  { icon: ScanSearch, title: "Review the difference", text: "See what your figures add up to and compare the estimate with the amount you received." },
+  { icon: FileCheck, title: "Keep a clear record", text: "Save the audit on this browser and download a PDF to keep with your pay documents." },
+];
 
 export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+  return <>
+    <header className="site-header"><div className="site-wrap site-nav">
+      <Brand />
+      <nav aria-label="Main navigation"><Link href="#how-it-works">How it works</Link><Link href="/rights">Worker resources</Link></nav>
+      <ActionLink href="/dashboard" variant="outline">Open dashboard <ArrowRight /></ActionLink>
+    </div></header>
+    <main id="main-content">
+      <section className="site-wrap hero">
+        <div className="hero-copy">
+          <div className="eyebrow"><span className="dot" /> WAGE TRANSPARENCY · BANGLADESH</div>
+          <h1>Know what your<br className="desktop-break" /> <em>work is worth.</em></h1>
+          <p>Check what you expected to earn against what you received. See every step of the calculation and keep a record you can refer to.</p>
+          <div className="actions"><ActionLink href="/audit">Start a wage audit <ArrowRight /></ActionLink><a className="text-link" href="#how-it-works">How it works <ArrowDown size={15} /></a></div>
+          <div className="hero-privacy"><Fingerprint size={18} /> No account needed. Saved audits stay in this browser.</div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+        <Preview />
+      </section>
+      <div className="context-strip"><div className="site-wrap"><span>Built for wage-based workers in Bangladesh</span><span>SEU CS SPARK 2026 <i /> Domain A</span></div></div>
+      <section className="site-wrap editorial">
+        <div><div className="eyebrow">WAGE DISCREPANCIES</div><h2>A payslip can leave questions unanswered.</h2></div>
+        <p>When regular pay, overtime, allowances, and deductions appear in different places, it can be hard to reconcile the final payment. WageGuard puts those figures in one calculation so you can identify which amounts to check.</p>
+      </section>
+      <section id="how-it-works" className="process"><div className="site-wrap">
+        <div className="eyebrow">THE AUDIT WORKFLOW</div><h2>How WageGuard works</h2>
+        <div className="steps">{steps.map(({ icon: Icon, title, text }) => <article key={title}><span className="feature-icon"><Icon size={22} /></span><h3>{title}</h3><p>{text}</p></article>)}</div>
+      </div></section>
+      <section className="site-wrap alignment"><div className="alignment-box">
+        <div><div className="eyebrow"><ShieldCheck size={17} /> SDG 8 · TARGET 8.8</div><h2>Decent work starts with clarity.</h2><p>Target 8.8 calls for protecting labour rights and promoting safe and secure working environments. WageGuard helps workers understand and document their pay.</p><a className="text-link" href="https://sdgs.un.org/goals/goal8">Read the UN target <ArrowRight size={16} /></a></div>
+        <ActionLink href="/audit" variant="outline">Check your pay <ArrowRight /></ActionLink>
+      </div></section>
+    </main>
+    <footer className="site-footer"><div className="site-wrap"><Brand /><span>SEU CS SPARK 2026 · Domain A</span><nav aria-label="Footer"><Link href="/docs">Methodology</Link><Link href="/rights">Worker resources</Link></nav></div></footer>
+  </>;
 }

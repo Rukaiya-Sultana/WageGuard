@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# WageGuard
 
-## Getting Started
+WageGuard helps wage-based workers in Bangladesh check their compensation and document differences. This Phase 1 project was built for SEU CS SPARK 2026, Domain A, with alignment to [UN SDG 8, Target 8.8](https://sdgs.un.org/goals/goal8).
 
-First, run the development server:
+## Run locally
+
+Use Node.js 24 (the verification environment) and npm.
 
 ```bash
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The development server defaults to localhost:3000. Start an audit, calculate expected net pay, and save the result if desired. History shows the saved breakdown and lets you clear audit data. Reports generates a PDF from a saved audit.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run lint
+npm test
+npm run build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+With the app running on port 3000 and Chrome installed, run `npm run test:browser` to check the workflow in a real browser. Set `WAGEGUARD_TEST_URL` or `WAGEGUARD_BROWSER_CHANNEL` to use a different local URL or browser channel.
 
-## Learn More
+## Calculation and privacy
 
-To learn more about Next.js, take a look at the following resources:
+Expected net pay is regular compensation plus overtime pay and allowances, less deductions. The difference is expected net pay minus actual payment. Calculations use integer poisha and round overtime once to the nearest poisha, with ties rounded up. The engine uses the worker’s rate and makes no statutory determinations.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The preview and dashboard trend are explicitly labeled synthetic data. Saved records are stored without encryption in browser localStorage. There is no account, backend, or cross-device sync. Anyone with access to a shared profile may be able to read saved records. Reset in History removes WageGuard records from that profile. Exported PDFs remain where they were downloaded.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Architecture and dependencies
 
-## Deploy on Vercel
+- Next.js and React provide routing and rendering. TypeScript models the application.
+- Tailwind CSS, the existing shadcn/ui primitives, Radix UI, class variance authority, `cn`, and tw-animate-css provide styling and UI primitives.
+- Lucide provides icons. Motion animates the landing preview.
+- Zod validates audit inputs and stored records. jsPDF exports reports in the browser.
+- Fontsource bundles the open-source Manrope and Inter fonts locally. ESLint and Vitest check code quality and calculation behavior. Playwright verifies browser workflows.
+- The starter manifest also includes next-themes, Recharts, Sonner, and Tesseract.js. Phase 1 does not use theme switching, Recharts, toasts, or OCR.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Project code lives in `src/app` (routes and styles), `src/components` (UI), `src/domain/audit` (validation, records, and arithmetic), and `src/lib` (formatting, synthetic examples, storage, and PDF export).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## AI assistance
+
+OpenAI Codex assisted with the original project architecture, interface, audit implementation, tests, documentation, and verification. The Next.js starter and preinstalled shadcn/ui components were the base scaffolding. WageGuard-specific code was written for this project. The application uses deterministic arithmetic and does not call an AI service.
