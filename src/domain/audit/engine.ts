@@ -1,4 +1,5 @@
 import { auditInputSchema, grossPoisha, overtimePoisha, toScaled, type AuditInput } from "./validation";
+import { identifyFindings } from "./findings";
 
 export const statusLabels = {
   matched: "Pay matches",
@@ -10,17 +11,23 @@ export const estimateNotice = "This estimate uses the figures and overtime rate 
 
 export function calculateAudit(raw: AuditInput) {
   const input = auditInputSchema.parse(raw);
-  const expected = grossPoisha(input) - toScaled(input.deductions);
+  const overtime = overtimePoisha(input);
+  const gross = grossPoisha(input);
+  const deductionsUsed = input.expectedDeductions ?? input.deductions;
+  const expected = gross - toScaled(deductionsUsed);
   const difference = expected - toScaled(input.actual);
   const status = difference > 0 ? "underpaid" : difference < 0 ? "overpaid" : "matched";
 
   return {
     input,
-    overtime: overtimePoisha(input) / 100,
-    gross: grossPoisha(input) / 100,
+    overtime: overtime / 100,
+    gross: gross / 100,
+    deductionsUsed,
     expected: expected / 100,
     difference: difference / 100,
+    percentage: expected === 0 ? null : Math.round(difference / expected * 10_000) / 100,
     status,
+    findings: identifyFindings(input, { overtime, expected, difference }),
   } as const;
 }
 

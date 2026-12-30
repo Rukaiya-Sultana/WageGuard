@@ -26,11 +26,11 @@ test("worker can calculate, save, review, export and reset an audit", { timeout:
     await page.getByLabel("Overtime hours").fill("12.5");
     await page.getByLabel("Overtime rate").fill("150");
     await page.getByLabel("Allowances").fill("1200");
-    await page.getByLabel("Deductions").fill("350");
+    await page.getByRole("textbox", { name: "Deductions", exact: true }).fill("350");
     await page.getByRole("button", { name: "Calculate compensation" }).click();
     await expect(main.getByText("Potential underpayment")).toBeVisible();
-    await expect(main.getByText("৳725", { exact: true })).toBeVisible();
-    await expect(main.getByText("৳17,725", { exact: true })).toBeVisible();
+    await expect(main.locator(".result-banner")).toContainText("৳725");
+    await expect(main.locator(".breakdown")).toContainText("৳17,725");
     await page.getByRole("button", { name: "Save audit" }).click();
     await expect(page.getByText("Audit saved in this browser.")).toBeVisible();
     await page.getByRole("link", { name: "Overview", exact: true }).click();
@@ -71,6 +71,84 @@ test("all seven routes fit a mobile viewport", { timeout: 60000 }, async () => {
       const hasOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
       expect(hasOverflow, route).toBe(false);
     }
+    await page.goto("/audit");
+    await page.getByRole("button", { name: "Scan a payslip" }).click();
+    await expect(page.getByRole("heading", { name: "Try a sample payslip" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+  } finally {
+    await browser.close();
+  }
+});
+
+test("downloaded synthetic payslips run through real local OCR and a reviewed audit", { timeout: 90000 }, async () => {
+  const browser = await chromium.launch({ channel });
+  try {
+    const page = await browser.newPage({ baseURL, viewport: { width: 1440, height: 900 } });
+    const external = [];
+    await page.route("**/*", route => {
+      if (new URL(route.request().url()).origin === new URL(baseURL).origin) return route.continue();
+      external.push(route.request().url());
+      return route.abort();
+    });
+    const main = page.getByRole("main");
+    await page.goto("/audit");
+    await main.getByRole("button", { name: "Scan a payslip" }).click();
+    const fileInput = main.getByLabel("Choose payslip file");
+    await fileInput.setInputFiles({ name: "invalid.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF") });
+    await expect(main.getByRole("alert")).toContainText("Choose a PNG");
+
+    for (const [sample, net, total] of [
+      ["Correct compensation", "17000", "1000"],
+      ["Multiple allowances and deductions", "21100", "2400"],
+      ["Potential overtime underpayment", "16700", "1000"],
+    ]) {
+      const promise = page.waitForEvent("download");
+      await main.getByRole("button", { name: `Download sample: ${sample}` }).click();
+      const file = await promise;
+      const buffer = await readFile(await file.path());
+      await fileInput.setInputFiles({ name: file.suggestedFilename(), mimeType: "image/png", buffer });
+      await expect(main.getByAltText("Selected payslip preview")).toBeVisible();
+      await main.getByRole("button", { name: "Extract text" }).click();
+      await expect(main.getByRole("heading", { name: "Review extracted values" })).toBeVisible({ timeout: 30000 });
+      await expect(main.getByLabel("Net pay shown")).toHaveValue(net);
+      await expect(main.getByLabel("Total allowances")).toHaveValue(total);
+      if (net !== "16700") {
+        await main.getByLabel("I reviewed the extracted values", { exact: false }).check();
+        await main.getByRole("button", { name: "Use reviewed values" }).click();
+        await main.getByRole("button", { name: "Calculate compensation" }).click();
+        await expect(main.locator(".result-banner:visible")).toContainText("Pay matches");
+        if (net === "21100") {
+          await main.locator("#scanned-expectedDeductions").fill("700");
+          await main.getByRole("button", { name: "Calculate compensation" }).click();
+          await expect(main.getByText("Recorded deductions exceed expectations", { exact: true })).toBeVisible();
+          await expect(main.locator(".result-banner:visible")).toContainText("৳200");
+        }
+        await main.getByRole("button", { name: "Scan another payslip" }).click();
+      }
+    }
+    await expect(main.getByRole("textbox", { name: "Recorded overtime pay", exact: true })).toHaveValue("1200");
+    await main.getByLabel("I reviewed the extracted values", { exact: false }).check();
+    await main.getByRole("button", { name: "Use reviewed values" }).click();
+    await expect(main.locator("#scanned-actual")).toHaveValue("16700");
+    await main.getByRole("button", { name: "Calculate compensation" }).click();
+    await expect(main.getByText("Potential overtime shortfall", { exact: true })).toBeVisible();
+    await main.getByRole("button", { name: "Save audit" }).click();
+    await main.getByRole("link", { name: "View reports" }).click();
+    const reportPromise = page.waitForEvent("download");
+    await main.getByRole("button", { name: "Download PDF" }).click();
+    const report = await reportPromise;
+    const reportContent = await readFile(await report.path());
+    expect(reportContent.toString()).toContain("Potential overtime shortfall");
+    expect(reportContent.toString()).toContain("Synthetic demonstration figures");
+    if (process.env.WAGEGUARD_TEST_REPORT_PATH) await report.saveAs(process.env.WAGEGUARD_TEST_REPORT_PATH);
+    await page.getByRole("link", { name: "Audit history" }).click();
+    await expect(main.getByText("No personal pay trend yet")).toBeVisible();
+    await main.getByLabel("Data source").selectOption("personal");
+    await expect(main.getByText("No saved audits match these filters.")).toBeVisible();
+    await main.getByLabel("Data source").selectOption("synthetic");
+    await main.getByLabel("Finding category").selectOption("overtime");
+    await expect(main.getByRole("button", { name: "View audit" })).toHaveCount(1);
+    expect(external).toEqual([]);
   } finally {
     await browser.close();
   }

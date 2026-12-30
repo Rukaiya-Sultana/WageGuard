@@ -12,12 +12,16 @@ export const auditInputSchema = z.object({
   allowances: money,
   deductions: money,
   actual: money,
+  expectedDeductions: money.optional(),
+  recordedOvertime: money.optional(),
+  assumedZero: z.array(z.enum(["overtimeHours", "allowances", "deductions"])).optional(),
+  source: z.enum(["manual", "reviewed-scan", "synthetic"]).optional(),
 }).superRefine((input, context) => {
   if (input.overtimeHours > 0 && input.overtimeRate === 0) {
     context.addIssue({ code: "custom", path: ["overtimeRate"], message: "Enter your hourly overtime rate." });
   }
-  if (toScaled(input.deductions) > grossPoisha(input)) {
-    context.addIssue({ code: "custom", path: ["deductions"], message: "Deductions cannot exceed gross pay." });
+  if (toScaled(input.expectedDeductions ?? input.deductions) > grossPoisha(input)) {
+    context.addIssue({ code: "custom", path: [input.expectedDeductions === undefined ? "deductions" : "expectedDeductions"], message: "Deductions used in the estimate cannot exceed estimated gross pay." });
   }
 });
 
