@@ -1,24 +1,34 @@
 import Link from "next/link";
 import { PageHeading } from "@/components/page-heading";
-import { estimateNotice } from "@/domain/audit/engine";
+import { BenchmarkSummary } from "@/components/impact";
+import { T } from "@/components/language";
 
 export const metadata = { title: "Audit methodology" };
 
 export default function DocsPage() {
   return <>
     <PageHeading label="DOCUMENTATION" title="Audit methodology" description="How WageGuard calculates, interprets, and stores a compensation check." />
-    <section className="panel readable"><h2>Scan a payslip</h2>
-      <p>Use one upright English payslip image in PNG, JPG or JPEG. Images are limited to 8 MB, 16 megapixels, and 8,192 pixels per side. PDF uploads are unsupported.</p>
-      <p>Tesseract.js reads the image in your browser. Its confidence scores are recognition scores. Check each extracted field against the image, confirm the applicable overtime rate, and compare net pay with the payment you received. Missing or conflicting values are left blank. When allowances or deductions have no readable total, enter the confirmed total yourself.</p>
-      <Link className="text-link" href="/audit">Open the audit workflow</Link>
+    <section className="panel readable" id="scan-method"><h2><T>Scan a payslip</T></h2>
+      <p><T>Upload one clear English-language PNG or JPEG (up to 8 MB and 16 megapixels). OCR runs in your browser. It cannot read Bangla text or PDF uploads. Check every suggested value and fill missing totals or use manual entry. Bangla and English digits both work in the salary fields.</T></p>
+      <p><T>An OCR score only describes text recognition. Compare net pay with your payment record and confirm the overtime rate you enter.</T></p>
     </section>
-    <section className="panel readable"><h2>Calculation in Bangladeshi taka</h2>
-      <ul><li>Overtime pay = overtime hours × the hourly overtime rate confirmed by the worker.</li><li>Gross estimate = regular compensation + overtime pay + allowances.</li><li>Expected net pay = gross estimate − expected deductions, or recorded deductions if no expected total is supplied.</li><li>Difference = expected net pay − actual payment. The percentage uses expected net pay as its denominator and is unavailable when expected pay is zero.</li></ul>
-      <p>WageGuard rounds overtime to the nearest poisha, with half a poisha rounded up. A positive net difference indicates a possible shortfall. Zero means the figures match. A negative difference means the payment is above the estimate.</p>
+    <section className="panel readable" id="impact-method"><h2><T>Calculation and impact methodology</T></h2>
+      <p><T>Expected net pay equals regular pay plus allowances and overtime minus deductions. Overtime is the supplied hours times the supplied hourly rate, rounded to the nearest poisha, with a half poisha rounded up. Expected deductions replace recorded deductions when independently supplied.</T></p>
+      <p><T>The signed difference is expected net pay minus actual payment. Percentage difference divides that result by expected pay and is unavailable when expected pay is zero. Line-item findings require both comparison values and can overlap with the net difference.</T></p>
+      <p><T>Completed audits count all saved personal audits. Financial totals use the latest saved personal audit for each distinct pay month. Only positive net differences contribute to total shortfall. A category recurs when it appears in at least two distinct months. Synthetic audits are excluded.</T></p>
+      <p><T>These totals describe activity in this browser and estimated pay differences. They provide no measure of recovered wages, adoption, or social outcomes.</T></p>
     </section>
-    <section className="panel readable"><h2>What a result can establish</h2><p>{estimateNotice} A specific overtime or deduction finding requires both sides of that comparison. Net and line-item differences may overlap. Missing supporting values limit which discrepancies can be evaluated.</p>
-      <p>The monthly summary uses the latest saved personal audit per month. Positive shortfalls contribute to the total. Recurrence means a category appeared in at least two distinct months. Sample payslips and dashboard demo trends use synthetic data and are excluded from those totals.</p>
+    <section className="panel readable" id="deployment"><h2><T>Purpose and operation</T></h2>
+      <p><T>WageGuard is a SEU CS SPARK 2026 Domain A project aligned with UN SDG Target 8.8. It helps wage-based workers in Bangladesh make sense of pay statements and keep records when regular pay, overtime, or deductions are hard to reconcile.</T></p>
+      <p><T>Install with npm ci, run npm run dev, and open New audit. Choose a synthetic sample to test the scanner without using a personal payslip. Run npm run lint, npm test, npm run build, npm run test:browser and npm run benchmark to verify the project. The browser commands need a running app and Chrome.</T></p>
+      <p><T>Next.js renders the interface. TypeScript and Zod handle validation and calculations, Tesseract.js processes images locally, and jsPDF creates reports. Playwright and Vitest verify functionality. OpenAI Codex assisted with implementation, tests, and documentation.</T></p>
     </section>
-    <section className="panel readable"><h2>Storage and export</h2><p>Your payslip image and raw OCR text are temporary. Saving stores reviewed figures and the source in this browser profile. PDF exports are generated locally and can accompany original records. They contain estimated results and carry no legal certification.</p><Link className="text-link" href="/history#privacy">Manage audit data</Link></section>
+    <section className="panel readable" id="privacy-method"><h2><T>Privacy, legal limits and adoption</T></h2>
+      <p><T>Images and raw OCR text are kept only for the current session. Saved audit values and checklist progress are unencrypted in this browser profile. People with access to the profile may be able to read them. Delete one audit or reset local data in History. Downloaded reports remain on your device.</T></p>
+      <p><T>Reports are currently in English. Audit findings are estimates and carry no legal certification. The rights centre links to official sources. WageGuard uses only the rates entered by the worker and does not submit a claim or complaint.</T></p>
+      <p><T>The proposed model keeps core checks free for workers. Worker organisations could introduce the tool in training or offer supported use, funded by grants or institutional training and support fees. The proposal excludes selling worker records or charging a share of recovered wages. It has not been validated in the field.</T></p>
+      <Link className="text-link" href="/history#privacy"><T>Manage audit data</T></Link>
+    </section>
+    <BenchmarkSummary />
   </>;
 }

@@ -153,3 +153,87 @@ test("downloaded synthetic payslips run through real local OCR and a reviewed au
     await browser.close();
   }
 });
+
+test("Bangla navigation persists, rights are searchable and Bangla digits work", { timeout: 60000 }, async () => {
+  const browser = await chromium.launch({ channel });
+  try {
+    const page = await browser.newPage({ baseURL, viewport: { width: 375, height: 812 }, isMobile: true });
+    const main = page.getByRole("main");
+    await page.goto("/");
+    await page.getByLabel("Language / ভাষা").selectOption("bn");
+    await expect(page.locator("html")).toHaveAttribute("lang", "bn");
+    const routes = [
+      ["/", "প্রাপ্য মজুরি জানুন"], ["/dashboard", "মজুরির সারাংশ"], ["/audit", "নতুন মজুরি যাচাই"],
+      ["/history", "যাচাইয়ের ইতিহাস"], ["/reports", "মজুরি যাচাইয়ের প্রতিবেদন"],
+      ["/rights", "শ্রমিক অধিকার কেন্দ্র"], ["/docs", "মজুরি যাচাইয়ের পদ্ধতি"],
+    ];
+    for (const [route, heading] of routes) {
+      await page.goto(route);
+      await expect(main.getByRole("heading", { level: 1 })).toContainText(heading);
+      await expect(page.locator("html")).toHaveAttribute("lang", "bn");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), route).toBe(true);
+    }
+    await page.goto("/rights");
+    await main.getByRole("searchbox", { name: "শ্রমিক অধিকার খুঁজুন" }).fill("পিস রেট");
+    await expect(main.getByRole("heading", { level: 2 })).toHaveCount(1);
+    await expect(main.getByRole("link", { name: "বাংলাদেশ শ্রম আইন, ধারা ১০৮" })).toHaveAttribute("href", /bdlaws\.minlaw\.gov\.bd/);
+    await page.goto("/audit");
+    await main.getByRole("button", { name: "মজুরি হিসাব করুন" }).click();
+    await expect(main.getByRole("alert")).toContainText("চিহ্নিত");
+    await main.locator("#period").fill("2026-06");
+    await main.locator("#regular").fill("১৫০০০");
+    await main.locator("#actual").fill("১৪০০০");
+    await main.getByRole("button", { name: "মজুরি হিসাব করুন" }).click();
+    await expect(main.locator(".result-banner")).toContainText("৳১,০০০");
+    await main.getByRole("button", { name: "বেতন স্লিপ স্ক্যান করুন" }).click();
+    await expect(main.getByText(/শুধু ইংরেজি লেখা/)).toBeVisible();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/dashboard");
+    await expect(main.getByRole("heading", { name: "এই ব্রাউজারে যাচাইয়ের ফল" })).toBeVisible();
+  } finally {
+    await browser.close();
+  }
+});
+
+test("action plan progress persists and deleting an audit refreshes impact totals", { timeout: 60000 }, async () => {
+  const browser = await chromium.launch({ channel });
+  try {
+    const page = await browser.newPage({ baseURL });
+    const main = page.getByRole("main");
+    await page.goto("/audit");
+    await main.locator("#period").fill("2026-08");
+    await main.locator("#regular").fill("1000");
+    await main.locator("#actual").fill("800");
+    await main.getByRole("button", { name: "Calculate compensation" }).click();
+    await expect(main.getByText("Reconcile the payment you received")).toBeVisible();
+    await main.getByRole("checkbox", { name: /Keep copies of your pay records/ }).check();
+    await main.getByRole("button", { name: "Save audit" }).click();
+    await page.getByRole("link", { name: "Overview", exact: true }).click();
+    await expect(main.locator(".impact")).toContainText("৳200");
+    await page.getByRole("link", { name: "Audit history", exact: true }).click();
+    await expect(page).toHaveURL(/\/history$/);
+    await page.reload();
+    await main.getByRole("button", { name: "View audit" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("checkbox", { name: /Keep copies of your pay records/ })).toBeChecked();
+    await dialog.getByRole("checkbox", { name: /Reconcile the payment you received/ }).check();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await main.getByRole("button", { name: "View audit" }).click();
+    await expect(dialog.getByRole("checkbox", { name: /Reconcile the payment you received/ })).toBeChecked();
+    await dialog.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await main.getByRole("button", { name: "Delete audit" }).click();
+    await dialog.getByRole("button", { name: "Delete audit" }).click();
+    await expect(main.getByText("No saved audits yet")).toBeVisible();
+    await page.getByLabel("Language / ভাষা").selectOption("bn");
+    await main.getByRole("button", { name: "যাচাইয়ের সব তথ্য মুছুন" }).click();
+    await dialog.getByRole("button", { name: "যাচাইয়ের ইতিহাস মুছুন" }).click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    expect(await page.evaluate(() => localStorage.getItem("wageguard.language"))).toBeNull();
+    await page.getByRole("link", { name: "Overview", exact: true }).click();
+    await expect(main.locator(".impact")).toContainText("Save an audit using your own pay details");
+  } finally {
+    await browser.close();
+  }
+});

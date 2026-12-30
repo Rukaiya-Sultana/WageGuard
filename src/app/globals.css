@@ -361,6 +361,48 @@ p { color: var(--subtle); }
 .history-filters label { display: grid; gap: 4px; color: var(--subtle); font-size: .78rem; font-weight: 650; }
 .history-filters select { min-height: 39px; border: 1px solid var(--input); background: white; border-radius: 6px; padding-inline: 7px; color: var(--ink); font-size: .86rem; }
 
+html[lang="bn"] {
+  --font-sans: "Inter Variable", "Noto Sans Bengali Variable", Arial, sans-serif;
+  --font-heading: "Manrope Variable", "Noto Sans Bengali Variable", Arial, sans-serif;
+  font-family: var(--font-sans);
+}
+html[lang="bn"] h1, html[lang="bn"] h2, html[lang="bn"] h3, html[lang="bn"] .eyebrow { letter-spacing: normal; line-height: 1.3; }
+html[lang="bn"] .hero h1 { font-size: clamp(2.15rem, 4.8vw, 4.3rem); }
+html[lang="bn"] .field label { line-height: 1.5; }
+.workspace-utilities { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; justify-content: end; }
+.language-control { min-height: 44px; border-radius: 7px; border: 1px solid var(--input); background: white; color: var(--forest); padding-inline: 9px; font: 650 .82rem "Inter Variable", "Noto Sans Bengali Variable", sans-serif; cursor: pointer; }
+.action, .history-filters select { min-height: 44px; }
+.delete-record { color: #9a322d; }
+.rights-centre { max-width: 850px; }
+.rights-intro { border-left: 3px solid #308369; background: #edf3eb; padding: 11px 14px; border-radius: 0 8px 8px 0; }
+.rights-search { display: grid; gap: 5px; max-width: 460px; margin-top: 16px; font-weight: 650; color: var(--forest); }
+.rights-search > span:last-child { position: relative; }
+.rights-search svg { position: absolute; left: 10px; top: 14px; color: var(--subtle); pointer-events: none; }
+.rights-search input { min-height: 44px; padding-inline-start: 36px; background: white; }
+.rights-count { margin: 8px 0 13px; }
+.rights-topic { border-top: 1px solid var(--line); padding: 17px 0; scroll-margin-top: 16px; }
+.rights-topic h2 { font-size: 1.38rem; }
+.rights-topic p, .rights-topic ul { margin-top: 7px; }
+.rights-scope strong { color: var(--forest); margin-inline-end: 5px; }
+.rights-topic a { display: inline-flex; min-height: 39px; }
+.impact > dl { margin-top: 14px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.impact dl > div { border-top: 1px solid var(--line); padding-top: 8px; }
+.impact dt { font-size: .79rem; color: var(--subtle); }
+.impact dd { font: 750 clamp(1.05rem, 2vw, 1.5rem) var(--font-heading); color: var(--forest); overflow-wrap: anywhere; }
+.impact dd span { color: var(--subtle); font-weight: 400; }
+.impact > p { margin-top: 10px; }
+.action-plan { margin: 12px 0; border-block: 1px solid var(--line); padding: 11px 0; }
+.action-plan h3 { font-size: 1rem; }
+.action-plan ul { margin: 6px 0; }
+.action-plan li + li { border-top: 1px solid var(--line); }
+.action-plan label { display: flex; gap: 9px; align-items: start; min-height: 44px; padding-block: 7px; cursor: pointer; }
+.action-plan label > span span { display: block; }
+.action-plan input { width: 18px; height: 18px; flex: none; margin-top: 3px; accent-color: var(--forest); }
+.action-plan label:has(input:checked) strong { color: var(--green-text); }
+.action-plan .text-link { margin-inline-start: 27px; min-height: 37px; }
+.audit-dialog { max-height: 88dvh; }
+.record-list:focus { outline: 2px solid #087955; }
+
 @media (max-width: 1050px) {
   .audit-grid { grid-template-columns: 1fr; }
   .desktop-break { display: none; }
@@ -383,8 +425,15 @@ p { color: var(--subtle); }
   .workspace-top { min-height: 47px; }
   .workspace-main { padding-top: 22px; }
   .scanner-grid { grid-template-columns: minmax(0, 1fr); }
+  .impact > dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 510px) {
+  .site-nav .workspace-utilities { gap: 4px; }
+  .site-nav .action, .language-control { padding-inline: 7px; }
+  .site-nav .action svg, .workspace-top .workspace-utilities > .tag { display: none; }
+  .site-nav { min-height: 72px; }
+  .language-control { max-width: 94px; }
+  .impact .panel-heading { flex-wrap: wrap; }
   .hero h1 { font-size: clamp(2.55rem, 12vw, 3.6rem); }
   .context-strip > div, .page-heading { align-items: start; justify-content: center; flex-direction: column; }
   .context-strip > div { padding-block: 10px; gap: 3px; }

@@ -1,0 +1,20 @@
+{
+  "recordedOn": "2026-12-31",
+  "environment": {
+    "browser": "chrome 159.0.8154.113",
+    "platform": "win32",
+    "node": "v24.18.0"
+  },
+  "audit": { "passed": 3, "total": 3 },
+  "ocr": {
+    "fieldsCorrect": 24,
+    "fieldsTotal": 24,
+    "runs": 3,
+    "medianMs": 2048,
+    "minMs": 1986,
+    "maxMs": 2073,
+    "samplesMs": [1986, 2048, 2073]
+  },
+  "workflow": { "completed": 3, "total": 3 },
+  "failures": []
+}

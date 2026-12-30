@@ -4,6 +4,7 @@ import type { AuditRecord } from "./record";
 import { toScaled } from "./validation";
 
 export function summarizeHistory(records: readonly AuditRecord[]) {
+  const completedCount = records.filter(record => record.input.source !== "synthetic").length;
   const byPeriod = new Map<string, AuditRecord>();
   for (const record of records) {
     if (record.input.source === "synthetic") continue;
@@ -14,6 +15,8 @@ export function summarizeHistory(records: readonly AuditRecord[]) {
     .sort((a, b) => a.input.period.localeCompare(b.input.period));
   const shortfalls = monthly.filter(audit => audit.difference > 0);
   const totalShortfall = shortfalls.reduce((sum, audit) => sum + toScaled(audit.difference), 0) / 100;
+  const totalExpected = monthly.reduce((sum, audit) => sum + toScaled(audit.expected), 0) / 100;
+  const totalActual = monthly.reduce((sum, audit) => sum + toScaled(audit.input.actual), 0) / 100;
   const recurringCategories = (["compensation", "overtime", "deductions"] as const).map(category => ({
     category,
     label: categoryLabels[category],
@@ -29,5 +32,5 @@ export function summarizeHistory(records: readonly AuditRecord[]) {
     nextAction: "Compare the underlying records for these months and check recurring line items independently.",
     certainty: "Pattern across saved months",
   } : undefined;
-  return { monthly, totalShortfall, recurringCategories, recurringFinding };
+  return { monthly, totalShortfall, totalExpected, totalActual, completedCount, recurringCategories, recurringFinding };
 }

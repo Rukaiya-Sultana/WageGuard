@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "@/lib/language";
 import { useRef, useState } from "react";
 import { Calculator, ScanLine } from "lucide-react";
 import { AuditForm } from "@/components/audit-form";
@@ -10,6 +11,7 @@ const steps = ["Upload", "Extract", "Review", "Audit", "Report"] as const;
 type Stage = typeof steps[number];
 
 export function AuditExperience() {
+  const { t, number } = useLanguage();
   const [mode, setMode] = useState<"manual" | "scan">("manual");
   const [stage, setStage] = useState<Stage>("Audit");
   const [reviewed, setReviewed] = useState<ReviewedScan>();
@@ -32,20 +34,20 @@ export function AuditExperience() {
 
   return <>
     <div className="audit-entry">
-      <div className="actions" role="group" aria-label="Audit entry method">
-        <Button className="action" variant={mode === "scan" ? "default" : "outline"} aria-pressed={mode === "scan"} onClick={() => changeMode("scan")}><ScanLine /> Scan a payslip</Button>
-        <Button className="action" variant={mode === "manual" ? "default" : "outline"} aria-pressed={mode === "manual"} onClick={() => changeMode("manual")}><Calculator /> Enter salary manually</Button>
+      <div className="actions" role="group" aria-label={t("Audit entry method")}>
+        <Button className="action" variant={mode === "scan" ? "default" : "outline"} aria-pressed={mode === "scan"} onClick={() => changeMode("scan")}><ScanLine /> {t("Scan a payslip")}</Button>
+        <Button className="action" variant={mode === "manual" ? "default" : "outline"} aria-pressed={mode === "manual"} onClick={() => changeMode("manual")}><Calculator /> {t("Enter salary manually")}</Button>
       </div>
-      <ol className="audit-steps" aria-label="Audit workflow progress">
+      <ol className="audit-steps" aria-label={t("Audit workflow progress")}>
         {(mode === "manual" ? steps.slice(3) : steps).map((step, index) => <li key={step} aria-current={stage === step ? "step" : undefined} data-complete={steps.indexOf(step) < steps.indexOf(stage)}>
-          <span aria-hidden="true">{index + 1}</span>{step}
+          <span aria-hidden="true">{number(index + 1)}</span>{t(step)}
         </li>)}
       </ol>
     </div>
     <div hidden={mode !== "manual"}><AuditForm onStage={setStage} /></div>
     {mode === "scan" && (confirmed ? <>
-      <div className="scan-handoff"><p ref={notice} tabIndex={-1}>Reviewed values copied into the audit. Fill missing fields and verify the actual payment before calculating.</p>
-        <Button className="action" variant="outline" onClick={() => { setReviewed(undefined); setStage("Upload"); }}>Scan another payslip</Button>
+      <div className="scan-handoff"><p ref={notice} tabIndex={-1}>{t("Reviewed values copied into the audit. Fill missing fields and verify the actual payment before calculating.")}</p>
+        <Button className="action" variant="outline" onClick={() => { setReviewed(undefined); setStage("Upload"); }}>{t("Scan another payslip")}</Button>
       </div>
       <AuditForm key={version} reviewed={reviewed} onStage={setStage} />
     </> : <PayslipScanner onConfirm={confirm} onStage={setStage} />)}

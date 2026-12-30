@@ -1,6 +1,6 @@
 # WageGuard
 
-WageGuard helps wage-based workers in Bangladesh check compensation and document differences. The project was built for SEU CS SPARK 2026, Domain A, with alignment to [UN SDG 8, Target 8.8](https://sdgs.un.org/goals/goal8).
+WageGuard helps wage-based workers in Bangladesh understand and verify their compensation. When regular pay, overtime, allowances, deductions, and receipts are recorded separately, a worker can struggle to tell whether the payment adds up. The project was built for SEU CS SPARK 2026, Domain A, with alignment to [UN SDG 8, Target 8.8](https://sdgs.un.org/goals/goal8).
 
 ## Run locally
 
@@ -13,13 +13,15 @@ npm run dev
 
 The development server defaults to localhost:3000. Open **New audit** and select **Scan a payslip** or **Enter salary manually**. Use a sample directly or download and re-upload its PNG. Select **Extract text**, review the highlighted fields and confirm the values before calculating. Save the audit to see it in History and download it from Reports.
 
+Select **বাংলা** in the header to use the Bangla interface. The preference persists in this browser, and the document language updates for assistive technology. Wage fields accept Bangla and English digits. The current OCR model, source sample images, and generated PDF files are English.
+
 ```bash
 npm run lint
 npm test
 npm run build
 ```
 
-With the app running on port 3000 and Chrome installed, run `npm run test:browser`. The tests cover the Phase 1 workflow, the seven routes at a mobile viewport, and real browser OCR of all three generated sample PNGs with third-party requests blocked. Set `WAGEGUARD_TEST_URL` or `WAGEGUARD_BROWSER_CHANNEL` to use a different local URL or browser channel.
+With the app running on port 3000 and Chrome installed, run `npm run test:browser`. The tests cover the original workflow, all seven routes in English and Bangla at a mobile viewport, browser OCR of all three sample PNGs, rights search, checklist persistence, and audit deletion. Set `WAGEGUARD_TEST_URL` or `WAGEGUARD_BROWSER_CHANNEL` to use a different local URL or browser channel.
 
 ### Repeatable synthetic checks
 
@@ -37,13 +39,27 @@ The scanner accepts one PNG, JPG, or JPEG up to 8 MB and 16 megapixels. Each dim
 
 The dev and build scripts copy the Tesseract.js worker, compatible WebAssembly builds, and packaged English model to `public/ocr-runtime`. These generated files are ignored by Git. Include that directory in a deployment’s public assets. OCR uses same-origin assets and browser processing. It never sends images or OCR text to a server or saves them in audit history. Saved audits contain reviewed numeric values, the month, source and assumptions, and a save timestamp.
 
-## Calculation and privacy
+## Calculation and impact
 
 Expected net pay is regular compensation plus overtime pay and allowances, less independently expected deductions when provided, or recorded deductions otherwise. The signed difference is expected net pay minus actual payment. Percentage difference uses expected net pay as the denominator and is unavailable when it is zero. Calculations use integer poisha and round overtime once to the nearest poisha, with ties rounded up.
 
 An overtime finding requires both the estimate inputs and recorded overtime pay. An unexpected-deduction finding requires expected and recorded deductions. A net difference by itself cannot establish a cause. Missing comparison inputs or manual zero assumptions can be shown as completeness findings. Reports organize supplied inputs, dates and estimates, with no legal certification.
 
-Personal analytics use the latest saved audit for each distinct pay month. Positive monthly net shortfalls are summed without offsetting above-estimate payments. Repeated categories require at least two distinct months. Synthetic records and the illustrative trend are excluded from personal analytics. Saved records are unencrypted in browser localStorage and are accessible to anyone with access to the same profile. Reset removes the browser’s saved audit data. Downloaded PDFs remain where they were saved. A report for a personal shortfall may include historical shortfall context from other saved months.
+The impact count includes all saved personal audits. Financial totals and recurring categories use the latest saved personal audit for each distinct pay month. Positive monthly net shortfalls are summed without offsetting above-estimate payments. Repeated categories require at least two distinct months. Synthetic records and the illustrative trend are excluded. These numbers measure local activity and estimates, with no measure of recovered wages, adoption, or social outcomes.
+
+After an audit, the action plan selects follow-up steps based on the findings. Save the audit to retain its checklist. History supports deletion of one audit and its checklist, or reset of all audits, checklists, and the language preference. The browser’s local storage is unencrypted and accessible to anyone with access to the same profile. Downloaded PDFs remain where they were saved. A personal report may include historical shortfall context from other saved months.
+
+### Reproduce the benchmark
+
+Run `npm run benchmark` with the app running locally. For each synthetic sample, a fresh Chrome context compares eight OCR fields before review, checks expected pay, actual pay and the shortfall against independently specified fixture values, and attempts the full upload-to-PDF flow. Third-party requests are blocked. Timing runs from the extraction click until the review screen appears, including worker and model setup. Results depend on hardware, browser, and cache conditions.
+
+The recorded run is in [src/content/benchmark.json](src/content/benchmark.json) and appears in the Methodology route. It is a small English synthetic benchmark. Its results cannot estimate real payslip accuracy.
+
+On 31 December 2026, the Windows run in headless Chrome 159.0.8154.113 returned 3/3 audit calculations, 24/24 matched OCR fields, and 3/3 completed scan-to-PDF workflows. Extraction-to-review took 1,986, 2,048, and 2,073 ms, with a median of 2,048 ms.
+
+## Bangladesh labour rights knowledge centre
+
+The bilingual centre covers wage transparency, overtime, deductions, payment records, workplace rights, and assistance. It distinguishes practical advice from statutory references and describes relevant worker classifications. Official source links and check dates are displayed with each topic. Core sources include the [Bangladesh Labour Act](https://bdlaws.minlaw.gov.bd/act-details-952.html?lang=en), the [Bangladesh EPZ Labour Act](https://bdlaws.minlaw.gov.bd/act-print-1285.html), and the [official DIFE assistance portal](https://lima.dife.gov.bd/en/submit-complaint). The audit does not apply statutory formulas or sector rates, decide whether a rule covers a worker, or file a complaint.
 
 ## Architecture and dependencies
 
@@ -51,11 +67,15 @@ Personal analytics use the latest saved audit for each distinct pay month. Posit
 - Tailwind CSS, the existing shadcn/ui primitives, Radix UI, class variance authority, `cn`, and tw-animate-css provide styling and UI primitives.
 - Lucide provides icons. Motion animates the landing preview.
 - Zod validates audit inputs and stored records. jsPDF generates reports in the browser. Tesseract.js and its WebAssembly core run OCR with the `@tesseract.js-data/eng` model served locally.
-- Fontsource bundles the open-source Manrope and Inter fonts locally. ESLint and Vitest check code quality and calculation behavior. Playwright verifies browser workflows.
+- Fontsource bundles Manrope, Inter, and Noto Sans Bengali locally. Noto Sans Bengali is distributed under SIL OFL 1.1. ESLint and Vitest check code quality and calculation behavior. Playwright runs the browser suite and synthetic benchmark.
 - The starter manifest also includes next-themes, Recharts, and Sonner. The current product uses CSS charts and the existing interface feedback components.
 
-Project code lives in `src/app` (routes and styles), `src/components` (UI), `src/domain/audit` (validation, calculation, findings, and history), `src/domain/ocr` (file checks and text parsing), and `src/lib` (browser OCR, synthetic examples, storage, formatting, and PDF export).
+Project code lives in `src/app` (routes and styles), `src/components` (UI), `src/content` (translations, rights articles and recorded benchmark), `src/domain/audit` (validation, calculation, findings, history and action plans), `src/domain/ocr` (file checks and text parsing), and `src/lib` (browser OCR, synthetic examples, storage, localization, formatting, and PDF export).
+
+## Sustainable adoption and business model
+
+The proposed model keeps core wage checks free for workers. Worker organisations, unions, and legal-aid partners could introduce WageGuard through workshops or assisted sessions. Grants or institutional training and deployment support could fund maintenance, legal content review, accessibility testing, and outreach. The model excludes selling worker records or taking a percentage of wages recovered. These are proposed channels and revenue options. Adoption and viability have yet to be tested with workers and partners.
 
 ## AI assistance
 
-OpenAI Codex assisted in both phases with architecture, UI, implementation, synthetic fixture design, tests, documentation, and verification. The Next.js starter and preinstalled shadcn/ui components were the base scaffolding. WageGuard-specific code was written for this project. OCR uses a locally executed Tesseract model. Calculations and findings use deterministic rules. No hosted AI service is invoked.
+OpenAI Codex assisted across all three phases with architecture, UI, implementation, translation, verification against official sources, synthetic fixture design, tests, and documentation. The Next.js starter and preinstalled shadcn/ui components were the base scaffolding. WageGuard-specific code was written for this project. OCR uses a locally executed Tesseract model. Calculations, findings, and action plans use deterministic rules. No hosted AI service is invoked.

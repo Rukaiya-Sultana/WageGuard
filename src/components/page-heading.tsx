@@ -1,3 +1,5 @@
+import { T } from "@/components/language";
+
 export function PageHeading({ label, title, description, action }: {
   label: string;
   title: string;
@@ -5,7 +7,7 @@ export function PageHeading({ label, title, description, action }: {
   action?: React.ReactNode;
 }) {
   return <header className="page-heading">
-    <div><div className="eyebrow">{label}</div><h1>{title}</h1><p>{description}</p></div>
+    <div><div className="eyebrow"><T>{label}</T></div><h1><T>{title}</T></h1><p><T>{description}</T></p></div>
     {action}
   </header>;
 }

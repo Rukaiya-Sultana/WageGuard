@@ -1,5 +1,6 @@
 "use client";
 
+import { useLanguage } from "@/lib/language";
 import { useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Calculator, LockKeyhole, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,11 +8,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ActionLink } from "@/components/brand";
 import { AuditFindings } from "@/components/audit-findings";
+import { ActionPlan } from "@/components/action-plan";
+import type { ActionId } from "@/domain/audit/actions";
 import type { ReviewedScan } from "@/components/payslip-scanner";
 import { calculateAudit, estimateNotice, statusLabels, type AuditResult } from "@/domain/audit/engine";
 import { auditInputSchema } from "@/domain/audit/validation";
 import { saveAudit } from "@/lib/audit-store";
-import { money } from "@/lib/format";
+import { asciiDigits } from "@/lib/format";
 
 const fields = [
   { key: "regular", label: "Regular compensation", unit: "BDT", hint: "Regular pay before additions and deductions." },
@@ -30,10 +33,11 @@ const zeroFields = ["overtimeHours", "allowances", "deductions"] as const;
 const decimal = /^\d+(?:\.\d{1,2})?$|^\.\d{1,2}$/;
 
 export function AuditBreakdown({ result }: { result: AuditResult }) {
+  const { t, money } = useLanguage();
   const { input } = result;
   const lines = [
     ["Regular compensation", money(input.regular)],
-    [`Overtime (${input.overtimeHours} h × ${money(input.overtimeRate)}/h)`, money(result.overtime)],
+    [t("Overtime ({hours} h × {rate}/h)", { hours: input.overtimeHours, rate: money(input.overtimeRate) }), money(result.overtime)],
     ["Allowances", money(input.allowances)],
     ["Gross estimate", money(result.gross)],
     ["Deductions used", result.deductionsUsed ? `−${money(result.deductionsUsed)}` : money(0)],
@@ -41,21 +45,22 @@ export function AuditBreakdown({ result }: { result: AuditResult }) {
     ["Actual payment", money(input.actual)],
   ];
   return <>
-    <div className={`result-banner ${result.status}`}><span>{statusLabels[result.status]}</span><strong>{money(Math.abs(result.difference))}</strong></div>
-    <dl className="breakdown">{lines.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-    <p className="small audit-percentage">{result.percentage === null ? "Percentage difference is unavailable because expected net pay is zero." : `Signed difference: ${result.percentage}% of expected net pay.`}</p>
+    <div className={`result-banner ${result.status}`}><span>{t(statusLabels[result.status])}</span><strong>{money(Math.abs(result.difference))}</strong></div>
+    <dl className="breakdown">{lines.map(([label, value]) => <div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>)}</dl>
+    <p className="small audit-percentage">{result.percentage === null ? t("Percentage difference is unavailable because expected net pay is zero.") : t("Signed difference: {value}% of expected net pay.", { value: result.percentage })}</p>
     <AuditFindings findings={result.findings} />
-    <p className="notice">{estimateNotice}</p>
+    <p className="notice">{t(estimateNotice)}</p>
   </>;
 }
 
 export function AuditForm({ reviewed, onStage }: { reviewed?: ReviewedScan; onStage?: (stage: "Audit" | "Report") => void }) {
+  const { t } = useLanguage();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [result, setResult] = useState<AuditResult>();
-  const [saved, setSaved] = useState(false);
+  const [savedId, setSavedId] = useState<string>();
   const [message, setMessage] = useState("");
   const [dirty, setDirty] = useState(false);
-  const id = useRef("");
+  const [draftActions, setDraftActions] = useState<ActionId[]>([]);
   const resultTitle = useRef<HTMLHeadingElement>(null);
   const prefix = reviewed ? "scanned-" : "";
   const inputId = (name: string) => `${prefix}${name}`;
@@ -64,7 +69,7 @@ export function AuditForm({ reviewed, onStage }: { reviewed?: ReviewedScan; onSt
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    const getValue = (key: string) => String(data.get(key) ?? "").trim();
+    const getValue = (key: string) => asciiDigits(String(data.get(key) ?? "").trim());
     const raw = Object.fromEntries(fields.map(({ key }) => {
       const value = getValue(key);
       const zeroAllowed = key === "overtimeRate" && (!getValue("overtimeHours") || Number(getValue("overtimeHours")) === 0)
@@ -89,13 +94,13 @@ export function AuditForm({ reviewed, onStage }: { reviewed?: ReviewedScan; onSt
       setErrors(firstErrors);
       setResult(undefined);
       setMessage("");
-      form.querySelector<HTMLElement>(`[name="${Object.keys(firstErrors)[0]}"]`)?.focus();
+      requestAnimationFrame(() => form.querySelector<HTMLElement>(`[name="${Object.keys(firstErrors)[0]}"]`)?.focus());
       return;
     }
-    id.current = "";
     setErrors({});
     setDirty(false);
-    setSaved(false);
+    setSavedId(undefined);
+    setDraftActions([]);
     setMessage("");
     setResult(calculateAudit(parsed.data));
     onStage?.("Audit");
@@ -103,11 +108,11 @@ export function AuditForm({ reviewed, onStage }: { reviewed?: ReviewedScan; onSt
   }
 
   function save() {
-    if (!result || dirty) return;
+    if (!result || dirty || savedId) return;
     try {
-      id.current ||= crypto.randomUUID();
-      saveAudit({ id: id.current, createdAt: new Date().toISOString(), input: result.input });
-      setSaved(true);
+      const id = crypto.randomUUID();
+      saveAudit({ id, createdAt: new Date().toISOString(), input: result.input, completedActions: draftActions });
+      setSavedId(id);
       setMessage("Audit saved in this browser.");
       onStage?.("Report");
     } catch {
@@ -117,51 +122,53 @@ export function AuditForm({ reviewed, onStage }: { reviewed?: ReviewedScan; onSt
 
   return <div className="audit-grid">
     <section className="panel">
-      <h2>Pay details</h2><p className="small">{reviewed ? "Use one pay period. Enter an explicit zero when a field does not apply." : "Use one pay period. Blank overtime hours, allowances and deductions count as zero and are flagged in the findings."}</p>
-      {reviewed?.synthetic && <p className="small"><span className="tag">Synthetic sample</span> Excluded from personal analytics.</p>}
+      <h2>{t("Pay details")}</h2><p className="small">{t(reviewed ? "Use one pay period. Enter an explicit zero when a field does not apply." : "Use one pay period. Blank overtime hours, allowances and deductions count as zero and are flagged in the findings.")}</p>
+      {reviewed?.synthetic && <p className="small"><span className="tag">{t("Synthetic sample")}</span> {t("Excluded from personal analytics.")}</p>}
       <form onSubmit={calculate} onChange={() => { setDirty(true); setMessage(""); onStage?.("Audit"); }} noValidate>
+        {Object.keys(errors).length > 0 && <p className="field-error" role="alert">{t("Check the fields marked below before calculating.")}</p>}
         <div className="field period-field">
-          <Label htmlFor={inputId("period")}>Pay month <span className="required">*</span></Label>
+          <Label htmlFor={inputId("period")}>{t("Pay month")} <span className="required">*</span></Label>
           <Input id={inputId("period")} name="period" type="month" defaultValue={reviewed?.values.period} required aria-invalid={Boolean(errors.period)} aria-describedby={errors.period ? inputId("period-error") : undefined} />
-          {errors.period && <p id={inputId("period-error")} className="field-error">{errors.period}</p>}
+          {errors.period && <p id={inputId("period-error")} className="field-error">{t(errors.period)}</p>}
         </div>
         <div className="field-grid">{fields.map(({ key, label, unit, hint }) => {
           const required = key === "regular" || key === "actual" || Boolean(reviewed && key !== "overtimeRate");
           const id = inputId(key);
           return <div className="field" key={key}>
-            <Label htmlFor={id}>{label}{required && <span className="required"> *</span>}</Label>
-            <div className="input-unit"><Input id={id} name={key} defaultValue={reviewed?.values[key]} placeholder={reviewed ? "" : "0.00"} inputMode="decimal" required={required} aria-invalid={Boolean(errors[key])} aria-describedby={`${id}-hint${errors[key] ? ` ${id}-error` : ""}`} /><span>{unit}</span></div>
-            <p id={`${id}-hint`} className="small">{hint}</p>
-            {errors[key] && <p id={`${id}-error`} className="field-error">{errors[key]}</p>}
+            <Label htmlFor={id}>{t(label)}{required && <span className="required"> *</span>}</Label>
+            <div className="input-unit"><Input id={id} name={key} defaultValue={reviewed?.values[key]} placeholder={reviewed ? "" : "0.00"} inputMode="decimal" required={required} aria-invalid={Boolean(errors[key])} aria-describedby={`${id}-hint${errors[key] ? ` ${id}-error` : ""}`} /><span>{t(unit)}</span></div>
+            <p id={`${id}-hint`} className="small">{t(hint)}</p>
+            {errors[key] && <p id={`${id}-error`} className="field-error">{t(errors[key])}</p>}
           </div>;
         })}</div>
         <fieldset className="comparison-fields">
-          <legend>Additional comparisons</legend>
+          <legend>{t("Additional comparisons")}</legend>
           <div className="field-grid">{comparisonFields.map(({ key, label, hint }) => {
             const id = inputId(key);
             return <div className="field" key={key}>
-              <Label htmlFor={id}>{label}</Label>
-              <div className="input-unit"><Input id={id} name={key} inputMode="decimal" defaultValue={key === "recordedOvertime" ? reviewed?.values.recordedOvertime : undefined} aria-invalid={Boolean(errors[key])} aria-describedby={`${id}-hint${errors[key] ? ` ${id}-error` : ""}`} /><span>BDT</span></div>
-              <p id={`${id}-hint`} className="small">{hint}</p>
-              {errors[key] && <p id={`${id}-error`} className="field-error">{errors[key]}</p>}
+              <Label htmlFor={id}>{t(label)}</Label>
+              <div className="input-unit"><Input id={id} name={key} inputMode="decimal" defaultValue={key === "recordedOvertime" ? reviewed?.values.recordedOvertime : undefined} aria-invalid={Boolean(errors[key])} aria-describedby={`${id}-hint${errors[key] ? ` ${id}-error` : ""}`} /><span>{t("BDT")}</span></div>
+              <p id={`${id}-hint`} className="small">{t(hint)}</p>
+              {errors[key] && <p id={`${id}-error`} className="field-error">{t(errors[key])}</p>}
             </div>;
           })}</div>
         </fieldset>
-        {!reviewed && <label className="scan-check"><input type="checkbox" name="synthetic" /> This audit contains synthetic demo data.</label>}
-        <Button type="submit" className="action">Calculate compensation <ArrowRight /></Button>
+        {!reviewed && <label className="scan-check"><input type="checkbox" name="synthetic" /> {t("This audit contains synthetic demo data.")}</label>}
+        <Button type="submit" className="action">{t("Calculate compensation")} <ArrowRight /></Button>
       </form>
     </section>
     <section className="panel audit-result">
-      <h2 ref={resultTitle} tabIndex={-1}>Audit result</h2>
+      <h2 ref={resultTitle} tabIndex={-1}>{t("Audit result")}</h2>
       {result && !dirty ? <>
         <AuditBreakdown result={result} />
+        <ActionPlan key={savedId ?? "draft"} result={result} recordId={savedId} draft={draftActions} onDraft={setDraftActions} />
         <div className="actions">
-          <Button className="action" onClick={save} disabled={saved}><Save /> {saved ? "Saved" : "Save audit"}</Button>
-          {saved && <ActionLink href="/reports" variant="outline">View reports <ArrowRight /></ActionLink>}
+          <Button className="action" onClick={save} disabled={Boolean(savedId)}><Save /> {t(savedId ? "Saved" : "Save audit")}</Button>
+          {savedId && <ActionLink href="/reports" variant="outline">{t("View reports")} <ArrowRight /></ActionLink>}
         </div>
-      </> : <div className="result-empty"><span className="feature-icon"><Calculator size={23} /></span><p>{dirty && result ? "Pay details changed. Calculate again to update the result." : "Enter your pay details to see the calculation and compare it with your payment."}</p></div>}
-      <p role="status" className="small">{message}</p>
-      <p className="privacy-line"><LockKeyhole size={15} /> Only saved results go into this browser’s audit history.</p>
+      </> : <div className="result-empty"><span className="feature-icon"><Calculator size={23} /></span><p>{t(dirty && result ? "Pay details changed. Calculate again to update the result." : "Enter your pay details to see the calculation and compare it with your payment.")}</p></div>}
+      <p role="status" className="small">{t(message)}</p>
+      <p className="privacy-line"><LockKeyhole size={15} /> {t("Only saved results go into this browser’s audit history.")}</p>
     </section>
   </div>;
 }

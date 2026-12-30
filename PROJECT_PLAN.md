@@ -26,7 +26,20 @@ The current workspace covers one pay month per audit with manual BDT entries. Ra
 
 ## Current boundaries
 
-Image inputs are single-page PNG and JPEG. The OCR model and parser are English, and itemized groups require a readable total or manual input. Uploaded images and raw text are transient. Historical comparisons use the latest personal audit per month. There is no legal verification, statutory rate lookup, or account service.
+Image inputs are single-page PNG and JPEG. The OCR model and parser are English, and itemized groups require a readable total or manual input. PDF reports are in English. Uploaded images and raw text are transient. Historical comparisons use the latest personal audit per month. The product makes no legal determination and has no statutory rate lookup or account service.
+
+## Phase 3
+
+- Localize all seven routes, including the scanner, findings and reports interface. Persist the language choice and update the HTML language.
+- Publish a searchable, bilingual rights centre with government sources, coverage notes, and verification dates.
+- Generate deterministic action plans from audit findings and keep checklist progress in the same local audit record.
+- Add individual deletion and a complete local reset. Improve form errors, keyboard focus, and touch targets.
+- Show personal impact metrics separately from synthetic data. Run and publish a repeatable synthetic OCR and workflow benchmark.
+- Verify both languages, scanner behavior, record compatibility, storage controls, and the production build.
+
+## Sustainability hypothesis
+
+Keep the core check free for wage-based workers. Explore distribution through worker organisations and legal-aid partners, and fund implementation and hands-on training through grants and optional institutional support. Do not sell worker data or claim adoption or wage recovery without field evidence.
 
 ## Future phases
 

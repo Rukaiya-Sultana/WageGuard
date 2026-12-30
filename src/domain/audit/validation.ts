@@ -7,7 +7,7 @@ const money = z.number().min(0, "Enter zero or a positive amount.")
 export const auditInputSchema = z.object({
   period: z.string().regex(/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/, "Choose a valid pay month."),
   regular: money,
-  overtimeHours: z.number().min(0).max(744, "Enter at most 744 hours.").multipleOf(0.01),
+  overtimeHours: z.number().min(0, "Enter zero or a positive amount.").max(744, "Enter at most 744 hours.").multipleOf(0.01, "Use at most two decimal places."),
   overtimeRate: money,
   allowances: money,
   deductions: money,
