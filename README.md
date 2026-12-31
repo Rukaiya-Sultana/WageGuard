@@ -13,6 +13,12 @@ npm run dev
 
 The development server defaults to localhost:3000. Open **New audit** and select **Scan a payslip** or **Enter salary manually**. Use a sample directly or download and re-upload its PNG. Select **Extract text**, review the highlighted fields and confirm the values before calculating. Save the audit to see it in History and download it from Reports.
 
+### Guest demo and deployment
+
+On a deployed site, open the homepage and choose **Start a wage audit**. Use the built-in synthetic overtime sample to demonstrate the full scan, review, BDT 600 estimate, action checklist, and PDF flow. Guests need no account, API key, paid service, or environment variable.
+
+For a fresh [GitHub checkout](https://github.com/Rukaiya-Sultana/WageGuard), use Node.js 24 and run `npm ci`, `npm run build`, then `npm start`. To host on Vercel, the maintainer imports the repository, selects the repository root and Next.js preset, and uses the checked-in `vercel.json` commands and default framework output. Use `npm run build` so the OCR assets are generated before Next.js collects public files. Set no environment variables. On the hosted HTTPS URL, verify all seven routes and complete the synthetic sample flow before sharing the guest link. The maintainer needs GitHub/Vercel access for that deployment step. [Vercel build configuration](https://vercel.com/docs/builds/configure-a-build)
+
 Select **বাংলা** in the header to use the Bangla interface. The preference persists in this browser, and the document language updates for assistive technology. Wage fields accept Bangla and English digits. The current OCR model, source sample images, and generated PDF files are English.
 
 ```bash
@@ -38,6 +44,8 @@ The samples use original, fictional figures. To check unexpected deductions on t
 The scanner accepts one PNG, JPG, or JPEG up to 8 MB and 16 megapixels. Each dimension is limited to 8,192 pixels. PDF uploads and Bangla OCR are outside the supported formats. English OCR works best on upright, sharp images with recognizable labels and single-line values. Recognition scores describe OCR output only. Missing and ambiguous fields are left blank, and itemized allowances and deductions require a labeled total or manual entry. The parser does not assume a gross or net figure is actually paid. Workers confirm the displayed net amount against what they received.
 
 The dev and build scripts copy the Tesseract.js worker, compatible WebAssembly builds, and packaged English model to `public/ocr-runtime`. These generated files are ignored by Git. Include that directory in a deployment’s public assets. OCR uses same-origin assets and browser processing. It never sends images or OCR text to a server or saves them in audit history. Saved audits contain reviewed numeric values, the month, source and assumptions, and a save timestamp.
+
+The storage reset covers WageGuard’s saved records, checklist progress, and language preference for the current browser profile. It cannot remove downloaded PDFs, copies outside WageGuard, or records saved under another browser profile or site origin. An unavailable browser store can prevent saving. Manual calculations still work.
 
 ## Calculation and impact
 
@@ -70,6 +78,8 @@ The bilingual centre covers wage transparency, overtime, deductions, payment rec
 - Fontsource bundles Manrope, Inter, and Noto Sans Bengali locally. Noto Sans Bengali is distributed under SIL OFL 1.1. ESLint and Vitest check code quality and calculation behavior. Playwright runs the browser suite and synthetic benchmark.
 - The starter manifest also includes next-themes, Recharts, and Sonner. The current product uses CSS charts and the existing interface feedback components.
 
+The payslip fixtures are original, generated PNGs with fictional figures. The project uses no real worker dataset, remote OCR API, or stock photography. WageGuard uses Lucide icons and a project-specific wordmark. The packaged English trained data is a third-party OCR model.
+
 Project code lives in `src/app` (routes and styles), `src/components` (UI), `src/content` (translations, rights articles and recorded benchmark), `src/domain/audit` (validation, calculation, findings, history and action plans), `src/domain/ocr` (file checks and text parsing), and `src/lib` (browser OCR, synthetic examples, storage, localization, formatting, and PDF export).
 
 ## Sustainable adoption and business model
@@ -78,4 +88,6 @@ The proposed model keeps core wage checks free for workers. Worker organisations
 
 ## AI assistance
 
-OpenAI Codex assisted across all three phases with architecture, UI, implementation, translation, verification against official sources, synthetic fixture design, tests, and documentation. The Next.js starter and preinstalled shadcn/ui components were the base scaffolding. WageGuard-specific code was written for this project. OCR uses a locally executed Tesseract model. Calculations, findings, and action plans use deterministic rules. No hosted AI service is invoked.
+**ChatGPT and Codex disclosure.** OpenAI Codex provided assistance in this ChatGPT/Codex workflow with architecture, UI, code, translations, official-source research, synthetic fixture design, tests, and documentation. Separate ChatGPT activities outside this workflow have not been verified. The project brief, competition direction, and acceptance requirements were supplied by the requester. Individual team implementation roles, user research, and field validation are undocumented and are not claimed here. The Next.js starter and shadcn/ui provided base scaffolding. OCR runs locally in Tesseract. Calculations, findings, and action plans follow deterministic rules. The application does not invoke ChatGPT, Codex, or a hosted AI service.
+
+The [preliminary submission](SUBMISSION.md) and [demo script](DEMO_SCRIPT.md) remain drafts until the final release.

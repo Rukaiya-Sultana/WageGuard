@@ -27,10 +27,12 @@ export function CompensationChart({ audits, synthetic = false }: { audits: Audit
       })}</div>
     </div>
     <details className="chart-data"><summary>{t(audits.length > visible.length ? "View chart values for all saved months" : "View chart values")}</summary>
+      <div className="chart-table-scroll" tabIndex={0} role="region" aria-label={t("Chart data table")}>
       <table><caption className="sr-only">{t(synthetic ? "Synthetic compensation examples" : "Saved monthly compensation")}</caption>
         <thead><tr><th scope="col">{t("Pay month")}</th><th scope="col">{t("Expected")}</th><th scope="col">{t("Received")}</th><th scope="col">{t("Difference %")}</th></tr></thead>
         <tbody>{audits.map(audit => <tr key={audit.input.period}><th scope="row">{payMonth(audit.input.period)}</th><td>{money(audit.expected)}</td><td>{money(audit.input.actual)}</td><td>{audit.percentage === null ? t("N/A") : `${number(audit.percentage)}%`}</td></tr>)}</tbody>
       </table>
+      </div>
     </details>
   </>;
 }

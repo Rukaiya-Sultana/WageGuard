@@ -39,6 +39,8 @@ Image inputs are single-page PNG and JPEG. The OCR model and parser are English,
 
 ## Sustainability hypothesis
 
+Phase 4 is an intermediate production-readiness and competition documentation checkpoint. Guest use remains the core architecture. The submission and demo drafts are provisional. Authentication, optional database synchronization, and chatbot work are deferred to later phases.
+
 Keep the core check free for wage-based workers. Explore distribution through worker organisations and legal-aid partners, and fund implementation and hands-on training through grants and optional institutional support. Do not sell worker data or claim adoption or wage recovery without field evidence.
 
 ## Future phases

@@ -8,6 +8,11 @@ export const metadata = { title: "Audit methodology" };
 export default function DocsPage() {
   return <>
     <PageHeading label="DOCUMENTATION" title="Audit methodology" description="How WageGuard calculates, interprets, and stores a compensation check." />
+    <section className="panel readable" id="demo"><h2><T>Guest demo</T></h2>
+      <p><T>No account is required. Open New audit and choose Scan a payslip. Select the synthetic overtime sample, review the extracted values and calculate. This fixture shows a BDT 600 estimated difference. You can test the action checklist, save the audit and download a PDF without using real salary records.</T></p>
+      <p><T>WageGuard combines manual or OCR-assisted pay checks, reasons for flagged differences, a local action checklist, audit history, an English PDF report, and a bilingual worker rights centre.</T></p>
+      <Link className="text-link" href="/audit"><T>Start a wage audit</T></Link>
+    </section>
     <section className="panel readable" id="scan-method"><h2><T>Scan a payslip</T></h2>
       <p><T>Upload one clear English-language PNG or JPEG (up to 8 MB and 16 megapixels). OCR runs in your browser. It cannot read Bangla text or PDF uploads. Check every suggested value and fill missing totals or use manual entry. Bangla and English digits both work in the salary fields.</T></p>
       <p><T>An OCR score only describes text recognition. Compare net pay with your payment record and confirm the overtime rate you enter.</T></p>
@@ -19,9 +24,13 @@ export default function DocsPage() {
       <p><T>These totals describe activity in this browser and estimated pay differences. They provide no measure of recovered wages, adoption, or social outcomes.</T></p>
     </section>
     <section className="panel readable" id="deployment"><h2><T>Purpose and operation</T></h2>
-      <p><T>WageGuard is a SEU CS SPARK 2026 Domain A project aligned with UN SDG Target 8.8. It helps wage-based workers in Bangladesh make sense of pay statements and keep records when regular pay, overtime, or deductions are hard to reconcile.</T></p>
+      <p><T>WageGuard is a SEU CS SPARK 2026 Domain A project aligned with UN SDG 8, Target 8.8. It helps wage-based workers in Bangladesh make sense of pay statements and keep records when regular pay, overtime, or deductions are hard to reconcile.</T></p>
       <p><T>Install with npm ci, run npm run dev, and open New audit. Choose a synthetic sample to test the scanner without using a personal payslip. Run npm run lint, npm test, npm run build, npm run test:browser and npm run benchmark to verify the project. The browser commands need a running app and Chrome.</T></p>
-      <p><T>Next.js renders the interface. TypeScript and Zod handle validation and calculations, Tesseract.js processes images locally, and jsPDF creates reports. Playwright and Vitest verify functionality. OpenAI Codex assisted with implementation, tests, and documentation.</T></p>
+      <p><T>Next.js and React provide the interface. TypeScript and Zod validate and calculate the figures independently of the interface. The browser stores saved records and runs Tesseract.js with packaged English trained data. jsPDF creates reports. Fontsource supplies Manrope, Inter and Noto Sans Bengali. Tailwind CSS, shadcn/ui, Radix UI, Lucide and Motion support the interface, and Playwright and Vitest run the tests. Sample payslips use generated images and fictional data.</T></p>
+      <a className="text-link" href="https://github.com/Rukaiya-Sultana/WageGuard#architecture-and-dependencies"><T>Repository and full dependency disclosure</T></a>
+    </section>
+    <section className="panel readable" id="ai-assistance"><h2><T>ChatGPT and Codex assistance</T></h2>
+      <p><T>OpenAI Codex assisted in this ChatGPT/Codex workflow with implementation, translation, source research, synthetic fixtures, tests and documentation. The requester supplied the project brief, competition requirements and scope. Individual team roles and any separate ChatGPT use are undocumented. The application itself uses no hosted AI service.</T></p>
     </section>
     <section className="panel readable" id="privacy-method"><h2><T>Privacy, legal limits and adoption</T></h2>
       <p><T>Images and raw OCR text are kept only for the current session. Saved audit values and checklist progress are unencrypted in this browser profile. People with access to the profile may be able to read them. Delete one audit or reset local data in History. Downloaded reports remain on your device.</T></p>

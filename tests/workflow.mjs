@@ -37,6 +37,7 @@ test("worker can calculate, save, review, export and reset an audit", { timeout:
     await expect(page.getByText("Synthetic data", { exact: true })).toBeVisible();
     await expect(main.locator(".metric").filter({ hasText: "Expected net pay" })).toContainText("৳17,725");
     await page.getByRole("link", { name: "View history" }).click();
+    await expect(page).toHaveURL(/\/history$/);
     await page.reload();
     await page.getByRole("button", { name: "View audit" }).click();
     await expect(page.getByRole("dialog")).toContainText("৳725");
@@ -60,20 +61,48 @@ test("worker can calculate, save, review, export and reset an audit", { timeout:
   }
 });
 
-test("all seven routes fit a mobile viewport", { timeout: 60000 }, async () => {
+test("all seven production routes fit desktop and narrow mobile viewports", { timeout: 60000 }, async () => {
   const browser = await chromium.launch({ channel });
   try {
-    const page = await browser.newPage({ baseURL, viewport: { width: 375, height: 812 }, isMobile: true });
-    for (const route of ["/", "/dashboard", "/audit", "/history", "/reports", "/rights", "/docs"]) {
-      const response = await page.goto(route);
-      expect(response.status(), route).toBe(200);
-      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      const hasOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-      expect(hasOverflow, route).toBe(false);
+    const page = await browser.newPage({ baseURL });
+    for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 720 }]) {
+      await page.setViewportSize(viewport);
+      for (const route of ["/", "/dashboard", "/audit", "/history", "/reports", "/rights", "/docs"]) {
+        const response = await page.goto(route);
+        expect(response.status(), route).toBe(200);
+        expect(response.headers()["content-security-policy"], route).toContain("frame-ancestors 'none'");
+        expect(response.headers()["referrer-policy"], route).toBe("no-referrer");
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        const hasOverflow = await page.evaluate(async () => {
+          await document.fonts.ready;
+          return document.documentElement.scrollWidth > window.innerWidth;
+        });
+        expect(hasOverflow, `${route} at ${viewport.width}px`).toBe(false);
+      }
     }
     await page.goto("/audit");
     await page.getByRole("button", { name: "Scan a payslip" }).click();
     await expect(page.getByRole("heading", { name: "Try a sample payslip" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+    for (const asset of ["worker.min.js", "tesseract-core-lstm.wasm.js", "tesseract-core-simd-lstm.wasm.js", "tesseract-core-relaxedsimd-lstm.wasm.js", "eng.traineddata.gz"]) {
+      const response = await page.request.head(`/ocr-runtime/${asset}`);
+      expect(response.status(), asset).toBe(200);
+      expect(response.headers()["x-content-type-options"], asset).toBe("nosniff");
+      expect(Number(response.headers()["content-length"]), asset).toBeGreaterThan(1000);
+    }
+    // Personal-mode fixture in this ephemeral test profile exercises the live history table.
+    await page.evaluate(() => localStorage.setItem("wageguard.audits.v1", JSON.stringify([{
+      id: "324ac151-74d7-49ab-9363-ee099298dbdb",
+      createdAt: "2026-08-01T00:00:00.000Z",
+      input: { period: "2026-06", regular: 100000000, actual: 100000000, overtimeHours: 744, overtimeRate: 100000000, allowances: 100000000, deductions: 0, source: "manual" },
+    }])));
+    await page.goto("/history");
+    await page.getByText("View chart values", { exact: true }).click();
+    const table = page.getByRole("region", { name: "Chart data table" });
+    await expect(table).toBeVisible();
+    expect(await table.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
+    await table.focus();
+    await expect(table).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
   } finally {
     await browser.close();
@@ -233,6 +262,38 @@ test("action plan progress persists and deleting an audit refreshes impact total
     expect(await page.evaluate(() => localStorage.getItem("wageguard.language"))).toBeNull();
     await page.getByRole("link", { name: "Overview", exact: true }).click();
     await expect(main.locator(".impact")).toContainText("Save an audit using your own pay details");
+  } finally {
+    await browser.close();
+  }
+});
+
+test("corrupt or blocked browser storage leaves manual calculation usable", { timeout: 60000 }, async () => {
+  const browser = await chromium.launch({ channel });
+  try {
+    const page = await browser.newPage({ baseURL });
+    await page.goto("/history");
+    await page.evaluate(() => localStorage.setItem("wageguard.audits.v1", "{broken-json"));
+    await page.reload();
+    await expect(page.getByText(/Browser audit storage could not be read/)).toBeVisible();
+    await page.getByRole("button", { name: "Reset audit data" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Clear audit history" }).click();
+    await expect(page.getByText("No saved audits yet")).toBeVisible();
+    await page.addInitScript(() => {
+      const original = Storage.prototype.getItem;
+      Storage.prototype.getItem = function (key) {
+        if (key === "wageguard.audits.v1") throw new DOMException("Storage blocked", "SecurityError");
+        return original.call(this, key);
+      };
+    });
+    await page.goto("/audit");
+    const main = page.getByRole("main");
+    await main.locator("#period").fill("2026-06");
+    await main.locator("#regular").fill("1000");
+    await main.locator("#actual").fill("1000");
+    await main.getByRole("button", { name: "Calculate compensation" }).click();
+    await expect(main.locator(".result-banner")).toContainText("Pay matches");
+    await main.getByRole("button", { name: "Save audit" }).click();
+    await expect(main.getByText(/Could not save this audit/)).toBeVisible();
   } finally {
     await browser.close();
   }

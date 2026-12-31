@@ -108,6 +108,7 @@ export const bangla: Record<string, string> = {
   "Use sample": "নমুনা ব্যবহার করুন",
   "View audit": "যাচাই দেখুন",
   "View chart values": "চার্টের তথ্য দেখুন",
+  "Chart data table": "চার্টের তথ্যের সারণি",
   "View history": "ইতিহাস দেখুন",
   "View raw OCR text": "ছবি থেকে পাওয়া মূল লেখা দেখুন",
   "View reports": "প্রতিবেদন দেখুন",
