@@ -1,6 +1,6 @@
 # WageGuard — Preliminary demo script
 
-Target runtime: **2 minutes 45 seconds**. Use a clean browser profile and the built-in **Potential overtime underpayment** payslip. Open the guest demo on the homepage. For a portfolio comparison, prepare a second saved synthetic month. Use deterministic advisor guidance for the main demo so provider access is unnecessary. If judge sign-in is configured, share credentials privately. Use only synthetic information in the recording.
+Target runtime **2 minutes 45 seconds**. Use a clean browser profile and the built-in **Potential overtime underpayment** payslip. Open the guest demo on the homepage. For a portfolio comparison, prepare a second saved synthetic month. Use deterministic advisor guidance for the main demo so it works without a provider. If demonstrating optional sign-in, use the dedicated public judge account listed in [the public docs](https://wage-guard-two.vercel.app/docs#judge-access) and [SUBMISSION.md](SUBMISSION.md#public-judge-demo-credentials-rulebook-31). Guest access requires no registration, and WageGuard has no separate admin role. Use only synthetic information in the recording.
 
 | Time | On screen | Narration |
 | --- | --- | --- |

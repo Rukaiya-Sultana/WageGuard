@@ -18,7 +18,11 @@ The proposed adoption model keeps core checks free for workers. Worker organisat
 
 The recorded synthetic run matched 24/24 OCR fields, passed 3/3 calculation cases, and completed 3/3 scan-to-PDF workflows. Extraction-to-review time was 2,048 ms median on the recorded setup. These numbers come from three generated English payslips. They do not estimate accuracy on real payslips or measure real-world impact. See the [benchmark record](src/content/benchmark.json).
 
-OCR supports PNG and JPEG with English text. PDF imports and Bangla OCR are unsupported, and PDFs export in English. Audits use worker-supplied rates and produce estimates. Guest storage is browser-local and unencrypted. Signed-in sync and consent-based AI require configured services and a connection. Images and raw OCR output stay on the device. Reports have no legal certification. Individual team roles and field testing are unverified. The [README](README.md) records setup, test evidence, provider limitations, project direction, and ChatGPT/Codex assistance.
+OCR supports PNG and JPEG with English text. PDF imports and Bangla OCR are unsupported, and PDFs export in English. Audits use worker-supplied rates and produce estimates. Guest storage is browser-local and unencrypted. Signed-in sync uses Supabase. The optional server-side advisor was verified locally with Google Gemini API and `gemini-3.5-flash-lite`. Both services need configuration and a connection. Images and raw OCR output stay on the device. Reports have no legal certification.
+
+## Disclosures
+
+The team directed project scope, configured Supabase, Google Gemini, and Vercel, and reviewed implementation outputs. The [README](README.md#ai-assistance-and-team-contributions) and [public documentation](https://wage-guard-two.vercel.app/docs#ai-assistance) describe ChatGPT and Codex assistance separately and disclose third-party technologies and assets.
 
 ## Submission references
 
@@ -35,6 +39,6 @@ OCR supports PNG and JPEG with English text. PDF imports and Bangla OCR are unsu
 - Demo email: `judge@wageguard.example`
 - Demo password: `WageGuard@Demo2026!`
 
-Copy these credentials into the submission form. Use only synthetic records in the shared demo account. Guest auditing needs no credentials, and WageGuard has no separate admin role.
+Copy these credentials into the submission form. Use only synthetic records in the shared demo account. Guest access requires no registration or sign-in. WageGuard has no separate admin role.
 
-After the final changes are approved, run `git status --short` to check for uncommitted changes. On the exact revision used for submission, run `git rev-parse HEAD` and copy the full commit ID. Confirm the GitHub revision and the commit shown on the live deployment match that ID. A commit ID does not include uncommitted work. Update this draft after the remaining phases.
+After the final changes are approved, run `git status --short` to check for uncommitted changes. On the exact revision used for submission, run `git rev-parse HEAD` and copy the full commit ID. Confirm that GitHub and Vercel show that same revision. Verify the live guest route and judge sign-in, and add the final video URL before submitting.

@@ -15,7 +15,7 @@ The development server defaults to localhost:3000. Open **New audit** and select
 
 ### Guest demo and deployment
 
-On a deployed site, open the homepage and choose **Start a wage audit**. Use the built-in synthetic overtime sample to demonstrate the full scan, review, BDT 600 estimate, action checklist, and PDF flow. Guests need no account, API key, paid service, or environment variable. They can also use local advisor guidance and export a multi-period portfolio.
+Open the [live guest demo](https://wage-guard-two.vercel.app/audit) and use the built-in synthetic overtime sample to demonstrate scanning, review, the BDT 600 estimate, the action checklist, and PDF export. Guests need no registration, API key, paid service, or environment variable. They can also use local advisor guidance and export a multi-period portfolio. WageGuard has no separate admin role. The [public judge account](https://wage-guard-two.vercel.app/docs#judge-access) is a standard shared account for synthetic records.
 
 For a fresh [GitHub checkout](https://github.com/Rukaiya-Sultana/WageGuard), use Node.js 24 and run `npm ci`, `npm run build`, then `npm start`. On Vercel, import the repository, select its root and the Next.js preset, and use the checked-in `vercel.json` commands and default framework output. `npm run build` generates the OCR assets first. Leave the optional variables unset for a guest-only deployment. If configuring services, add the variables to the deployment environment before building. On the hosted HTTPS URL, verify the guest flow in a signed-out browser before sharing. [Vercel build configuration](https://vercel.com/docs/builds/configure-a-build)
 
@@ -61,7 +61,7 @@ Cloud sync stores reviewed inputs, checklist progress and audit timestamps. Orig
 
 The bilingual **Worker advisor** defaults to deterministic guidance from the verified rights content. It works in the browser without a provider or login. For optional AI, configure a Supabase account deployment and set server-side `ADVISOR_API_KEY` and `ADVISOR_MODEL` to a Chat Completions model enabled for your provider key. `ADVISOR_BASE_URL` optionally selects a trusted HTTPS OpenAI-compatible base; the default is `https://api.openai.com/v1`. The server calls the base plus `/chat/completions`. Keep these variables out of client bundles and never prefix the key with `NEXT_PUBLIC_`. [OpenAI API quickstart](https://developers.openai.com/api/docs/quickstart)
 
-For Gemini, set `ADVISOR_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/` and `ADVISOR_MODEL=gemini-3.5-flash-lite`. Set `ADVISOR_API_KEY` to a server-side Gemini API key. The configured key returned an answer with `gemini-3.5-flash-lite` during verification and rejected `gemini-2.5-flash`. Apply the model setting to the Vercel production environment and redeploy if using Gemini there. [Gemini OpenAI compatibility](https://ai.google.dev/gemini-api/docs/openai)
+The optional advisor’s verified Gemini integration uses Google Gemini API and `gemini-3.5-flash-lite`. Set `ADVISOR_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/`, `ADVISOR_MODEL=gemini-3.5-flash-lite`, and `ADVISOR_API_KEY` to your server-side key. This model answered a synthetic question through the local production build. Set the production environment variables separately on Vercel and redeploy. [Gemini OpenAI compatibility](https://ai.google.dev/gemini-api/docs/openai)
 
 Signed-in users must consent before a question is sent. Sharing the chosen finding category and summary amounts requires a separate checkbox. Attachments and raw text are excluded, and users should avoid typing identifiers or document text into a question. The provider receives the question, the relevant educational excerpt, and only the opted-in amounts. Provider terms apply. The daily limit is 20 and the per-minute limit is four per account, with a 12-second provider timeout. Failure falls back to labeled local guidance. Sources shown are the verified knowledge-base links. AI may be incomplete or mistaken and must never be treated as legal advice.
 
@@ -93,15 +93,21 @@ The bilingual centre covers wage transparency, overtime, deductions, payment rec
 
 ## Architecture and dependencies
 
-- Next.js and React provide routing and rendering. TypeScript models the application.
-- Tailwind CSS, the existing shadcn/ui primitives, Radix UI, class variance authority, `cn`, and tw-animate-css provide styling and UI primitives.
-- Lucide provides icons. Motion animates the landing preview.
-- Zod validates audit inputs and stored records. jsPDF generates reports in the browser. Tesseract.js and its WebAssembly core run OCR with the `@tesseract.js-data/eng` model served locally.
-- Fontsource bundles Manrope, Inter, and Noto Sans Bengali locally. Noto Sans Bengali is distributed under SIL OFL 1.1. ESLint and Vitest check code quality and calculation behavior. Playwright runs the browser suite and synthetic benchmark.
-- The starter manifest also includes next-themes, Recharts, and Sonner. The current product uses CSS charts and the existing interface feedback components.
-- Supabase JS and Supabase SSR provide optional accounts and cross-device sync. Optional AI calls an operator-selected OpenAI-compatible Chat Completions endpoint on the server. PGlite is a development-only PostgreSQL runtime used to exercise the migration and row policies without a managed project.
+Next.js renders the bilingual interface and serves the account and advisor endpoints. Deterministic TypeScript and Zod handle inputs, audit calculations and findings. The browser performs OCR, stores guest data and generates reports. Optional Supabase Auth and PostgreSQL with row-level security support accounts and sync. The optional advisor calls Google Gemini from the server with consent. Vercel hosts the public app. GitHub hosts the repository.
 
-The payslip fixtures are original, generated PNGs with fictional figures. The project uses no real worker dataset, remote OCR API, or stock photography. WageGuard uses Lucide icons and a project-specific wordmark. The packaged English trained data is a third-party OCR model.
+These are the resolved versions in [package-lock.json](package-lock.json), which also records transitive packages.
+
+| Purpose | Third-party dependencies and versions |
+| --- | --- |
+| Runtime and framework | Node.js 24.x, Next.js 16.5.3, React and React DOM 19.3.1, TypeScript 5.9.3, Zod 4.6.7 |
+| UI and animation | Tailwind CSS and `@tailwindcss/turbopack` 4.3.3, shadcn/ui CLI 4.24.1, Radix UI 1.10.1, `class-variance-authority` 0.7.1, `cn` 0.5.2, `tw-animate-css` 1.5.0, Lucide React 1.97.0, Motion 15.0.4 |
+| OCR and reports | Tesseract.js and `tesseract.js-core` WebAssembly 7.0.0, `@tesseract.js-data/eng` 1.0.0, jsPDF 4.2.1 |
+| Fonts | Locally bundled Fontsource variable fonts under SIL OFL 1.1. Inter 6.0.2, Manrope 6.0.0, Noto Sans Bengali 6.0.1 |
+| Accounts and advisor | Supabase JS 2.121.0, Supabase SSR 0.12.7, Supabase Auth and PostgreSQL, Google Gemini API with `gemini-3.5-flash-lite` verified locally |
+| Tests and tooling | ESLint 10.17.0, `eslint-config-next` 16.5.3, Vitest 5.1.2, Playwright Test 1.66.1 with Chrome, PGlite 0.6.4, `@types/node` 24.19.5, `@types/react` 19.3.4, `@types/react-dom` 19.3.0 |
+| Retained starter packages | next-themes 0.4.6, Recharts 3.11.3, Sonner 2.0.8. WageGuard uses CSS charts and its own interface feedback. |
+
+The Next.js starter and shadcn/ui supplied scaffolding. Unused Next.js starter SVGs remain in `public/`. The WageGuard wordmark, app icons, and generated payslip PNGs are project-specific. The payslips use fictional figures. Third-party visual assets are Lucide icons and the bundled fonts. The packaged English trained data is a third-party OCR model. The project uses no real worker dataset, stock photography, or remote OCR API. The rights centre cites official Bangladesh government references for educational content.
 
 Project code lives in `src/app` (routes and styles), `src/components` (UI), `src/content` (translations, rights articles and recorded benchmark), `src/domain/audit` (validation, calculation, findings, history and action plans), `src/domain/ocr` (file checks and text parsing), and `src/lib` (browser OCR, synthetic examples, storage, localization, formatting, and PDF export).
 
@@ -109,8 +115,12 @@ Project code lives in `src/app` (routes and styles), `src/components` (UI), `src
 
 The proposed model keeps core wage checks free for workers. Worker organisations, unions, and legal-aid partners could introduce WageGuard through workshops or assisted sessions. Grants or institutional training and deployment support could fund maintenance, legal content review, accessibility testing, and outreach. The model excludes selling worker records or taking a percentage of wages recovered. These are proposed channels and revenue options. Adoption and viability have yet to be tested with workers and partners.
 
-## AI assistance
+## AI assistance and team contributions
 
-**ChatGPT and Codex disclosure.** OpenAI Codex provided assistance in this ChatGPT/Codex workflow with architecture, UI, code, translations, official-source research, synthetic fixture design, tests, and documentation. Separate ChatGPT activities outside this workflow have not been verified. The project brief, competition direction, and acceptance requirements were supplied by the requester. Individual team implementation roles, user research, and field validation are undocumented. The Next.js starter and shadcn/ui provided base scaffolding. OCR runs locally in Tesseract. Calculations, findings, and action plans follow deterministic rules. The optional advisor uses a configured model API with consent; the application does not call ChatGPT or Codex.
+- **ChatGPT** assisted with project ideation, SDG alignment, rulebook analysis, architecture planning, development prompts, and submission preparation.
+- **Codex** assisted with implementation, UI development, translation, source research, synthetic fixtures, testing, and documentation.
+- **Team** directed the project scope, configured Supabase, Google Gemini, and Vercel, and reviewed implementation outputs. These are team-level contributions.
+
+In the running app, OCR uses Tesseract.js. Calculations, findings, and action plans use deterministic rules. The optional advisor uses the configured Google Gemini API with consent. ChatGPT and Codex assisted during development and submission preparation.
 
 The [preliminary submission](SUBMISSION.md) and [demo script](DEMO_SCRIPT.md) remain drafts until the final release.
