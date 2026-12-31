@@ -13,6 +13,12 @@ export default function DocsPage() {
       <p><T>WageGuard combines manual or OCR-assisted pay checks, reasons for flagged differences, a local action checklist, audit history, an English PDF report, and a bilingual worker rights centre.</T></p>
       <Link className="text-link" href="/audit"><T>Start a wage audit</T></Link>
     </section>
+    <section className="panel readable" id="setup"><h2><T>Implementation and setup</T></h2>
++      <p><T>Accounts are optional. Signed-in workers can sync reviewed figures and checklist progress. Guest records stay separate unless you explicitly copy them from the Account page. Ask the organizer for private judge credentials if provided.</T></p>
+      <p><T>The worker advisor provides labeled local guidance in English and Bangla. Configured AI requires sign-in and consent for sending the question, with a separate choice for audit amounts. Always check the cited official sources. AI can make mistakes.</T></p>
+      <p><T>Reports can combine one selected audit per month in a portfolio. After one online visit prepares the app, the manual audit can run offline. Account pages, synced records, and AI responses are never stored in the offline cache.</T></p>
+      <p><T>Supabase Auth and PostgreSQL row-level policies support optional accounts. A server-side OpenAI-compatible endpoint can power the optional advisor. Environment variables, database migration, and deployment instructions are in the README. The core guest workflow needs no keys.</T></p>
+    </section>
     <section className="panel readable" id="scan-method"><h2><T>Scan a payslip</T></h2>
       <p><T>Upload one clear English-language PNG or JPEG (up to 8 MB and 16 megapixels). OCR runs in your browser. It cannot read Bangla text or PDF uploads. Check every suggested value and fill missing totals or use manual entry. Bangla and English digits both work in the salary fields.</T></p>
       <p><T>An OCR score only describes text recognition. Compare net pay with your payment record and confirm the overtime rate you enter.</T></p>
@@ -30,7 +36,7 @@ export default function DocsPage() {
       <a className="text-link" href="https://github.com/Rukaiya-Sultana/WageGuard#architecture-and-dependencies"><T>Repository and full dependency disclosure</T></a>
     </section>
     <section className="panel readable" id="ai-assistance"><h2><T>ChatGPT and Codex assistance</T></h2>
-      <p><T>OpenAI Codex assisted in this ChatGPT/Codex workflow with implementation, translation, source research, synthetic fixtures, tests and documentation. The requester supplied the project brief, competition requirements and scope. Individual team roles and any separate ChatGPT use are undocumented. The application itself uses no hosted AI service.</T></p>
+      <p><T>OpenAI Codex assisted in this ChatGPT/Codex workflow with implementation, translation, source research, synthetic fixtures, tests and documentation. The requester supplied the project brief, competition requirements and scope. Individual team roles and any separate ChatGPT use are undocumented.</T></p>
     </section>
     <section className="panel readable" id="privacy-method"><h2><T>Privacy, legal limits and adoption</T></h2>
       <p><T>Images and raw OCR text are kept only for the current session. Saved audit values and checklist progress are unencrypted in this browser profile. People with access to the profile may be able to read them. Delete one audit or reset local data in History. Downloaded reports remain on your device.</T></p>

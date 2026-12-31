@@ -1,9 +1,11 @@
 import { auditMessages } from "./bangla-audit";
 import { docsMessages } from "./bangla-docs";
+import { phase5Messages } from "./bangla-phase5";
 
 export const bangla: Record<string, string> = {
   ...auditMessages,
   ...docsMessages,
+  ...phase5Messages,
   "A category appears here when a difference is flagged in at least two distinct months.": "অন্তত দুইটি আলাদা মাসে গরমিল ধরা পড়লে তার ধরন এখানে দেখা যাবে।",
   "A payslip can leave questions unanswered.": "বেতন স্লিপ দেখেও অনেক প্রশ্ন থেকে যায়।",
   "Across": "মোট",

@@ -3,16 +3,19 @@ import { categoryLabels, type Finding } from "./findings";
 import type { AuditRecord } from "./record";
 import { toScaled } from "./validation";
 
-export function summarizeHistory(records: readonly AuditRecord[]) {
-  const completedCount = records.filter(record => record.input.source !== "synthetic").length;
+export function latestMonths(records: readonly AuditRecord[], source: "personal" | "synthetic" = "personal") {
   const byPeriod = new Map<string, AuditRecord>();
   for (const record of records) {
-    if (record.input.source === "synthetic") continue;
+    if ((record.input.source === "synthetic") !== (source === "synthetic")) continue;
     const current = byPeriod.get(record.input.period);
     if (!current || Date.parse(current.createdAt) < Date.parse(record.createdAt)) byPeriod.set(record.input.period, record);
   }
-  const monthly = [...byPeriod.values()].map(record => calculateAudit(record.input))
-    .sort((a, b) => a.input.period.localeCompare(b.input.period));
+  return [...byPeriod.values()].sort((a, b) => a.input.period.localeCompare(b.input.period));
+}
+
+export function summarizeHistory(records: readonly AuditRecord[], source: "personal" | "synthetic" = "personal") {
+  const completedCount = records.filter(record => (record.input.source === "synthetic") === (source === "synthetic")).length;
+  const monthly = latestMonths(records, source).map(record => calculateAudit(record.input));
   const shortfalls = monthly.filter(audit => audit.difference > 0);
   const totalShortfall = shortfalls.reduce((sum, audit) => sum + toScaled(audit.difference), 0) / 100;
   const totalExpected = monthly.reduce((sum, audit) => sum + toScaled(audit.expected), 0) / 100;

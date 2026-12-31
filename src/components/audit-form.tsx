@@ -13,7 +13,7 @@ import type { ActionId } from "@/domain/audit/actions";
 import type { ReviewedScan } from "@/components/payslip-scanner";
 import { calculateAudit, estimateNotice, statusLabels, type AuditResult } from "@/domain/audit/engine";
 import { auditInputSchema } from "@/domain/audit/validation";
-import { saveAudit } from "@/lib/audit-store";
+import { saveAudit, useCloudAccount } from "@/lib/audit-store";
 import { asciiDigits } from "@/lib/format";
 
 const fields = [
@@ -55,6 +55,9 @@ export function AuditBreakdown({ result }: { result: AuditResult }) {
 
 export function AuditForm({ reviewed, onStage }: { reviewed?: ReviewedScan; onStage?: (stage: "Audit" | "Report") => void }) {
   const { t } = useLanguage();
+  const cloud = useCloudAccount();
+  const synced = cloud.status === "account" && !cloud.guestOverride;
+  const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [result, setResult] = useState<AuditResult>();
   const [savedId, setSavedId] = useState<string>();
@@ -62,6 +65,7 @@ export function AuditForm({ reviewed, onStage }: { reviewed?: ReviewedScan; onSt
   const [dirty, setDirty] = useState(false);
   const [draftActions, setDraftActions] = useState<ActionId[]>([]);
   const resultTitle = useRef<HTMLHeadingElement>(null);
+  const attemptId = useRef("");
   const prefix = reviewed ? "scanned-" : "";
   const inputId = (name: string) => `${prefix}${name}`;
 
@@ -100,6 +104,7 @@ export function AuditForm({ reviewed, onStage }: { reviewed?: ReviewedScan; onSt
     setErrors({});
     setDirty(false);
     setSavedId(undefined);
+    attemptId.current = "";
     setDraftActions([]);
     setMessage("");
     setResult(calculateAudit(parsed.data));
@@ -107,16 +112,19 @@ export function AuditForm({ reviewed, onStage }: { reviewed?: ReviewedScan; onSt
     requestAnimationFrame(() => resultTitle.current?.focus());
   }
 
-  function save() {
-    if (!result || dirty || savedId) return;
+  async function save() {
+    if (!result || dirty || savedId || saving) return;
+    setSaving(true);
     try {
-      const id = crypto.randomUUID();
-      saveAudit({ id, createdAt: new Date().toISOString(), input: result.input, completedActions: draftActions });
+      const id = attemptId.current ||= crypto.randomUUID();
+      await saveAudit({ id, createdAt: new Date().toISOString(), input: result.input, completedActions: draftActions });
       setSavedId(id);
-      setMessage("Audit saved in this browser.");
+      setMessage(synced ? "Audit synced to your account." : "Audit saved in this browser.");
       onStage?.("Report");
     } catch {
-      setMessage("Could not save this audit. Check browser storage or reset audit data in History.");
+      setMessage(synced ? "Could not sync this audit. Try again when connected." : "Could not save this audit. Check browser storage or reset audit data in History.");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -163,12 +171,12 @@ export function AuditForm({ reviewed, onStage }: { reviewed?: ReviewedScan; onSt
         <AuditBreakdown result={result} />
         <ActionPlan key={savedId ?? "draft"} result={result} recordId={savedId} draft={draftActions} onDraft={setDraftActions} />
         <div className="actions">
-          <Button className="action" onClick={save} disabled={Boolean(savedId)}><Save /> {t(savedId ? "Saved" : "Save audit")}</Button>
+          <Button className="action" onClick={() => void save()} disabled={Boolean(savedId) || saving}><Save /> {t(saving ? "Saving…" : savedId ? "Saved" : "Save audit")}</Button>
           {savedId && <ActionLink href="/reports" variant="outline">{t("View reports")} <ArrowRight /></ActionLink>}
         </div>
       </> : <div className="result-empty"><span className="feature-icon"><Calculator size={23} /></span><p>{t(dirty && result ? "Pay details changed. Calculate again to update the result." : "Enter your pay details to see the calculation and compare it with your payment.")}</p></div>}
       <p role="status" className="small">{t(message)}</p>
-      <p className="privacy-line"><LockKeyhole size={15} /> {t("Only saved results go into this browser’s audit history.")}</p>
+      <p className="privacy-line"><LockKeyhole size={15} /> {t(synced ? "Saving syncs reviewed figures and checklist progress. Payslip images and OCR text stay on this device." : "Only saved results go into this browser’s audit history.")}</p>
     </section>
   </div>;
 }

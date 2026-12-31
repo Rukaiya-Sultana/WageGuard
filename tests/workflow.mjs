@@ -50,6 +50,7 @@ test("worker can calculate, save, review, export and reset an audit", { timeout:
     const bytes = await readFile(await download.path());
     expect(bytes.subarray(0, 4).toString()).toBe("%PDF");
     await page.getByRole("link", { name: "Audit history" }).click();
+    await expect(page).toHaveURL(/\/history$/);
     await page.getByRole("button", { name: "Reset audit data" }).click();
     await page.getByRole("button", { name: "Clear audit history" }).click();
     await expect(page.getByText("No saved audits yet")).toBeVisible();
@@ -172,9 +173,9 @@ test("downloaded synthetic payslips run through real local OCR and a reviewed au
     if (process.env.WAGEGUARD_TEST_REPORT_PATH) await report.saveAs(process.env.WAGEGUARD_TEST_REPORT_PATH);
     await page.getByRole("link", { name: "Audit history" }).click();
     await expect(main.getByText("No personal pay trend yet")).toBeVisible();
-    await main.getByLabel("Data source").selectOption("personal");
+    await main.locator(".history-filters").getByLabel("Data source").selectOption("personal");
     await expect(main.getByText("No saved audits match these filters.")).toBeVisible();
-    await main.getByLabel("Data source").selectOption("synthetic");
+    await main.locator(".history-filters").getByLabel("Data source").selectOption("synthetic");
     await main.getByLabel("Finding category").selectOption("overtime");
     await expect(main.getByRole("button", { name: "View audit" })).toHaveCount(1);
     expect(external).toEqual([]);
@@ -297,4 +298,72 @@ test("corrupt or blocked browser storage leaves manual calculation usable", { ti
   } finally {
     await browser.close();
   }
+});
+
+test("guest boundaries, local advisor, and consolidated PDF work without credentials", { timeout: 60000 }, async () => {
+  const browser = await chromium.launch({ channel });
+  try {
+    const page = await browser.newPage({ baseURL });
+    const blocked = await page.request.post("/api/audits", { headers: { Origin: "https://untrusted.example" }, data: { kind: "reset" } });
+    expect(blocked.status()).toBe(403);
+    const denied = await page.request.post("/api/audits", { headers: { Origin: new URL(baseURL).origin }, data: { kind: "reset" } });
+    expect(denied.status()).toBe(401);
+    await page.goto("/account");
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole("link", { name: "Continue as guest" })).toBeVisible();
+    await page.goto("/advisor");
+    const main = page.getByRole("main");
+    await main.getByLabel("Your question").fill("How can I check overtime?");
+    await main.getByRole("button", { name: "Get guidance" }).click();
+    await expect(main.getByText("Deterministic guidance", { exact: true })).toBeVisible();
+    await expect(main.getByRole("link", { name: /section 108/ })).toHaveAttribute("href", /bdlaws\.minlaw\.gov\.bd/);
+    await page.evaluate(() => {
+      const records = ["2026-05", "2026-06"].map((period, index) => ({
+        id: crypto.randomUUID(), createdAt: new Date(Date.UTC(2026, 7, index + 1)).toISOString(),
+        input: { period, regular: 1000, overtimeHours: 0, overtimeRate: 0, allowances: 0, deductions: 0, actual: 800, source: "synthetic" },
+        completedActions: ["preserve"],
+      }));
+      localStorage.setItem("wageguard.audits.v1", JSON.stringify(records));
+    });
+    await page.goto("/reports");
+    const portfolio = main.locator(".portfolio");
+    await portfolio.getByLabel("Data source").selectOption("synthetic");
+    await portfolio.getByRole("checkbox").nth(0).check();
+    await portfolio.getByRole("checkbox").nth(1).check();
+    await expect(portfolio).toContainText("৳2,000");
+    const downloadPromise = page.waitForEvent("download");
+    await portfolio.getByRole("button", { name: "Download portfolio PDF" }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBe("wageguard-synthetic-portfolio.pdf");
+    const pdf = await readFile(await download.path());
+    expect(pdf.toString()).toContain("SYNTHETIC EXAMPLE");
+    if (process.env.WAGEGUARD_TEST_PORTFOLIO_PATH) await download.saveAs(process.env.WAGEGUARD_TEST_PORTFOLIO_PATH);
+  } finally { await browser.close(); }
+});
+
+test("the warmed PWA can reload a manual audit and save a guest result offline", { timeout: 75000 }, async () => {
+  const browser = await chromium.launch({ channel });
+  try {
+    const page = await browser.newPage({ baseURL });
+    await page.goto("/audit");
+    const manifest = await page.request.get("/manifest.webmanifest");
+    expect(manifest.status()).toBe(200);
+    expect((await manifest.json()).start_url).toBe("/audit");
+    await expect.poll(() => page.evaluate(async () =>
+      Boolean(navigator.serviceWorker.controller && await caches.match(new URL("/audit", location.origin).href))),
+    { timeout: 30000 }).toBe(true);
+    const cacheKeys = await page.evaluate(async () => (await (await caches.open("wageguard-offline-v1")).keys()).map(request => new URL(request.url).pathname));
+    expect(cacheKeys.every(path => path === "/audit" || path.startsWith("/_next/static/"))).toBe(true);
+    await page.context().setOffline(true);
+    await page.reload();
+    const main = page.getByRole("main");
+    await expect(page.getByText(/Offline\. Manual wage checks/)).toBeVisible();
+    await main.locator("#period").fill("2026-06");
+    await main.locator("#regular").fill("1000");
+    await main.locator("#actual").fill("800");
+    await main.getByRole("button", { name: "Calculate compensation" }).click();
+    await expect(main.locator(".result-banner")).toContainText("৳200");
+    await main.getByRole("button", { name: "Save audit" }).click();
+    await expect(main.getByText("Audit saved in this browser.")).toBeVisible();
+  } finally { await browser.close(); }
 });

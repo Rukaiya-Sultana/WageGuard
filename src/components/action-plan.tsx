@@ -16,15 +16,18 @@ export function ActionPlan({ result, recordId, draft = [], onDraft }: {
   const { t } = useLanguage();
   const { records } = useAudits();
   const [failed, setFailed] = useState(false);
+  const [pending, setPending] = useState(false);
   const steps = buildActionPlan(result);
   const record = records.find(item => item.id === recordId);
   const completed = record ? record.completedActions ?? [] : draft;
   const count = steps.filter(step => completed.includes(step.id)).length;
 
-  function toggle(id: ActionId, checked: boolean) {
+  async function toggle(id: ActionId, checked: boolean) {
     setFailed(false);
     if (recordId) {
-      try { changeActionProgress(recordId, id, checked); } catch { setFailed(true); }
+      setPending(true);
+      try { await changeActionProgress(recordId, id, checked); } catch { setFailed(true); }
+      finally { setPending(false); }
     } else {
       onDraft?.(checked ? [...completed, id] : completed.filter(item => item !== id));
     }
@@ -34,7 +37,7 @@ export function ActionPlan({ result, recordId, draft = [], onDraft }: {
     <h3>{t("Your next steps")}</h3>
     <p className="small" role="status">{t("{count} of {total} steps complete", { count, total: steps.length })}</p>
     <ul>{steps.map(step => <li key={step.id}>
-      <label><input type="checkbox" checked={completed.includes(step.id)} onChange={event => toggle(step.id, event.target.checked)} />
+      <label><input type="checkbox" checked={completed.includes(step.id)} disabled={pending} onChange={event => void toggle(step.id, event.target.checked)} />
         <span><strong>{t(step.title)}</strong><span className="small">{t(step.description)}</span></span>
       </label>
       {step.id === "assistance" && <Link className="text-link small" href="/rights#assistance">{t("See official assistance options")}</Link>}

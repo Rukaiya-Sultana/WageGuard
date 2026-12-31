@@ -13,7 +13,7 @@ import { calculateAudit, statusLabels } from "@/domain/audit/engine";
 import { categoryLabels } from "@/domain/audit/findings";
 import { summarizeHistory } from "@/domain/audit/history";
 import type { AuditRecord } from "@/domain/audit/record";
-import { deleteAudit, resetAudits, useAudits } from "@/lib/audit-store";
+import { deleteAudit, resetAudits, useAudits, useCloudAccount } from "@/lib/audit-store";
 import { downloadReport } from "@/lib/report";
 
 export function RecordList({ records, reports = false, manage = false }: { records: AuditRecord[]; reports?: boolean; manage?: boolean }) {
@@ -25,10 +25,10 @@ export function RecordList({ records, reports = false, manage = false }: { recor
   const emptyHeading = useRef<HTMLHeadingElement>(null);
   const lastDelete = useRef<HTMLButtonElement>(null);
 
-  function remove() {
+  async function remove() {
     if (!deleteTarget) return;
     try {
-      deleteAudit(deleteTarget.id);
+      await deleteAudit(deleteTarget.id);
       setMessage("Audit deleted.");
     } catch {
       setMessage("Could not delete this audit. Check your browser’s site data settings.");
@@ -81,7 +81,7 @@ export function RecordList({ records, reports = false, manage = false }: { recor
         else (list.current ?? emptyHeading.current)?.focus();
       }}>
         <DialogHeader><DialogTitle>{t("Delete this saved audit?")}</DialogTitle><DialogDescription>{t("This removes the selected audit and its action checklist from this browser. Downloaded files remain.")}</DialogDescription></DialogHeader>
-        <DialogFooter><Button className="action" variant="outline" onClick={() => setDeleteTarget(undefined)}>{t("Cancel")}</Button><Button className="action" variant="destructive" onClick={remove}>{t("Delete audit")}</Button></DialogFooter>
+        <DialogFooter><Button className="action" variant="outline" onClick={() => setDeleteTarget(undefined)}>{t("Cancel")}</Button><Button className="action" variant="destructive" onClick={() => void remove()}>{t("Delete audit")}</Button></DialogFooter>
       </DialogContent>
     </Dialog>}
   </>;
@@ -90,6 +90,8 @@ export function RecordList({ records, reports = false, manage = false }: { recor
 export function AuditRecords({ reports = false }: { reports?: boolean }) {
   const { t, payMonth } = useLanguage();
   const { records, error } = useAudits();
+  const cloud = useCloudAccount();
+  const synced = cloud.status === "account" && !cloud.guestOverride;
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [period, setPeriod] = useState("");
@@ -102,14 +104,14 @@ export function AuditRecords({ reports = false }: { reports?: boolean }) {
     && (!source || (record.input.source === "synthetic" ? "synthetic" : "personal") === source)
   ));
 
-  function reset() {
+  async function reset() {
     try {
-      resetAudits();
-      clearLanguage();
+      await resetAudits();
+      if (!synced) clearLanguage();
       setPeriod("");
       setCategory("");
       setSource("");
-      setMessage("Audit history cleared from this browser.");
+      setMessage(synced ? "Synced audit history cleared." : "Audit history cleared from this browser.");
       setOpen(false);
     } catch {
       setMessage("Could not clear audit history. Check your browser’s site data settings.");
@@ -132,11 +134,11 @@ export function AuditRecords({ reports = false }: { reports?: boolean }) {
     </section>
     {!reports && !error && <MonthlyAnalytics records={records} />}
     {!reports && <section className="panel privacy-panel" id="privacy">
-      <div><h2><LockKeyhole size={19} /> {t("Privacy and data")}</h2><p>{t("Saved audit figures are kept in this browser profile without encryption. Anyone with access to this profile may be able to read them. Reset removes the saved records from this browser. Downloaded PDFs remain where you saved them.")}</p><p>{t("Reset also clears checklist progress and the saved language preference.")}</p><p role="status" className="small">{t(message)}</p></div>
+      <div><h2><LockKeyhole size={19} /> {t("Privacy and data")}</h2><p>{t(synced ? "These reviewed figures and checklist steps are synced with your account. Guest records and downloaded PDFs are kept separately." : "Saved audit figures are kept in this browser profile without encryption. Anyone with access to this profile may be able to read them. Reset removes the saved records from this browser. Downloaded PDFs remain where you saved them.")}</p>{!synced && <p>{t("Reset also clears checklist progress and the saved language preference.")}</p>}<p role="status" className="small">{t(message)}</p></div>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger asChild><Button className="action" variant="destructive">{t("Reset audit data")}</Button></DialogTrigger>
-        <DialogContent showCloseButton={false}><DialogHeader><DialogTitle>{t("Clear saved audit history?")}</DialogTitle><DialogDescription>{t("This permanently removes WageGuard’s saved audits from this browser profile.")} {t("Reset also clears checklist progress and the saved language preference.")}</DialogDescription></DialogHeader>
-          <DialogFooter><Button variant="outline" className="action" onClick={() => setOpen(false)}>{t("Cancel")}</Button><Button variant="destructive" className="action" onClick={reset}>{t("Clear audit history")}</Button></DialogFooter>
+        <DialogTrigger asChild><Button className="action" variant="destructive">{t(synced ? "Clear synced audit data" : "Reset audit data")}</Button></DialogTrigger>
+        <DialogContent showCloseButton={false}><DialogHeader><DialogTitle>{t(synced ? "Permanently clear synced audits?" : "Clear saved audit history?")}</DialogTitle><DialogDescription>{t(synced ? "This removes all synced audits and checklist progress from your account." : "This permanently removes WageGuard’s saved audits from this browser profile.")} {!synced && t("Reset also clears checklist progress and the saved language preference.")}</DialogDescription></DialogHeader>
+          <DialogFooter><Button variant="outline" className="action" onClick={() => setOpen(false)}>{t("Cancel")}</Button><Button variant="destructive" className="action" onClick={() => void reset()}>{t("Clear audit history")}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
     </section>}

@@ -18,6 +18,8 @@
     "@fontsource-variable/inter": "^6.0.2",
     "@fontsource-variable/manrope": "^6.0.0",
     "@fontsource-variable/noto-sans-bengali": "^6.0.1",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.121.0",
     "@tesseract.js-data/eng": "^1.0.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
@@ -37,6 +39,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.5",

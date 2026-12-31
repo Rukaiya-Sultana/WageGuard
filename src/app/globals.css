@@ -404,6 +404,29 @@ html[lang="bn"] .field label { line-height: 1.5; }
 .audit-dialog { max-height: 88dvh; }
 .record-list:focus { outline: 2px solid #087955; }
 
+.auth-layout, .advisor-layout { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 16px; align-items: start; }
+.auth-intro { padding: clamp(20px, 4vw, 42px); border-radius: 14px; background: var(--forest); }
+.auth-intro h2 { color: white; font-size: clamp(1.5rem, 3vw, 2.4rem); margin-block: 14px 8px; }
+.auth-intro p { color: #d4e7dd; margin-bottom: 18px; }
+.auth-panel h2 { margin-top: 6px; }
+.auth-panel p, .auth-panel form { margin-block: 8px; }
+.auth-panel .field { margin: 12px 0; font-weight: 650; }
+.auth-panel .field input, .auth-panel select, .portfolio select { min-height: 44px; }
+.account-email { overflow-wrap: anywhere; }
+.auth-panel select, .portfolio select, .advisor-question { width: 100%; background: white; border: 1px solid var(--input); padding: 8px; border-radius: 8px; color: var(--ink); font-weight: 400; }
+.advisor-question { resize: vertical; }
+.advisor-text { white-space: pre-wrap; overflow-wrap: anywhere; margin-block: 10px; }
+.advisor-finding { background: #edf3eb; padding: 10px 12px; border-radius: 8px; margin-block: 10px; }
+.advisor-topic { margin-top: 12px; }
+.advisor-topic h3 { font-size: 1.15rem; }
+.portfolio > .field { max-width: 220px; margin: 12px 0; }
+.portfolio-list { max-height: 210px; overflow: auto; border-block: 1px solid var(--line); }
+.portfolio-list .scan-check { margin: 0; padding: 9px 4px; min-height: 44px; }
+.portfolio-list small { display: block; }
+.portfolio dd { white-space: normal; overflow-wrap: anywhere; }
+.portfolio .action { margin-top: 10px; }
+.offline-banner { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; background: #fff0cc; color: #553b17; padding: 8px 16px; font-size: .85rem; }
+
 @media (max-width: 1050px) {
   .audit-grid { grid-template-columns: 1fr; }
   .desktop-break { display: none; }
@@ -426,6 +449,7 @@ html[lang="bn"] .field label { line-height: 1.5; }
   .workspace-top { min-height: 47px; }
   .workspace-main { padding-top: 22px; }
   .scanner-grid { grid-template-columns: minmax(0, 1fr); }
+  .auth-layout, .advisor-layout { grid-template-columns: minmax(0, 1fr); }
   .impact > dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 510px) {
