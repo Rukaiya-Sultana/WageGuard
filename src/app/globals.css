@@ -453,6 +453,9 @@ html[lang="bn"] .field label { line-height: 1.5; }
   .impact > dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 510px) {
+  .site-nav { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding-block: 10px; }
+  .site-nav .workspace-utilities { justify-content: flex-start; }
+  .workspace-top { flex-wrap: wrap; }
   .site-nav .workspace-utilities { gap: 4px; }
   .site-nav .action, .language-control { padding-inline: 7px; }
   .site-nav .action svg, .workspace-top .workspace-utilities > .tag { display: none; }

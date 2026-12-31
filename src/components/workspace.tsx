@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { BookOpen, Calculator, FileText, History, LayoutDashboard, LockKeyhole, Scale, MessageCircle, UserRound } from "lucide-react";
-import { Brand } from "@/components/brand";
+import { ActionLink, Brand } from "@/components/brand";
 import { LanguageControl } from "@/components/language";
 import { useLanguage } from "@/lib/language";
 import { refreshCloud, useCloudAccount } from "@/lib/audit-store";
@@ -44,7 +44,7 @@ export function Workspace({ children }: { children: React.ReactNode }) {
       <div className="sidebar-privacy"><LockKeyhole size={16} /><span>{t(synced ? "Synced workspace" : "Local workspace")}<br /><Link href="/history#privacy">{t("Manage audit data")}</Link></span></div>
     </aside>
     <div className="workspace-body">
-      <div className="workspace-top"><span>WageGuard <span className="slash">/</span> {t(navigation.find(([href]) => href === path)?.[1] ?? "")}</span><div className="workspace-utilities"><span className="tag"><span className="dot" /> {t(synced ? "Synced workspace" : "Local workspace")}</span><LanguageControl /></div></div>
+      <div className="workspace-top"><span>WageGuard <span className="slash">/</span> {t(navigation.find(([href]) => href === path)?.[1] ?? "")}</span><div className="workspace-utilities"><span className="tag"><span className="dot" /> {t(synced ? "Synced workspace" : "Local workspace")}</span><LanguageControl />{cloud.status !== "account" && path !== "/login" && <ActionLink href="/login">{t("Sign in")}</ActionLink>}</div></div>
       <main id="main-content" className="workspace-main" tabIndex={-1}>{children}</main>
     </div>
   </div>;

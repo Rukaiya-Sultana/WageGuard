@@ -19,7 +19,7 @@ export default function Home() {
     <header className="site-header"><div className="site-wrap site-nav">
       <Brand />
       <nav aria-label={t("Main navigation")}><Link href="#how-it-works">{t("How it works")}</Link><Link href="/rights">{t("Worker resources")}</Link></nav>
-      <div className="workspace-utilities"><LanguageControl /><ActionLink href="/dashboard" variant="outline">{t("Open dashboard")} <ArrowRight /></ActionLink></div>
+      <div className="workspace-utilities"><LanguageControl /><ActionLink href="/dashboard" variant="outline">{t("Open dashboard")} <ArrowRight /></ActionLink><ActionLink href="/login">{t("Sign in")}</ActionLink></div>
     </div></header>
     <main id="main-content" tabIndex={-1}>
       <section className="site-wrap hero">

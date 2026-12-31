@@ -5,6 +5,50 @@ import { chromium, expect } from "@playwright/test";
 const baseURL = process.env.WAGEGUARD_TEST_URL ?? "http://localhost:3000";
 const channel = process.env.WAGEGUARD_BROWSER_CHANNEL ?? "chrome";
 
+test("sign-in is visible on desktop and mobile while guest auditing remains open", { timeout: 60000 }, async () => {
+  const browser = await chromium.launch({ channel });
+  try {
+    const page = await browser.newPage({ baseURL });
+    for (const width of [1440, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/");
+      const signIn = page.getByRole("banner").getByRole("link", { name: "Sign in", exact: true });
+      await expect(signIn).toBeVisible();
+      await signIn.click();
+      await expect(page).toHaveURL(/\/login$/);
+      await page.getByRole("link", { name: "Continue as guest" }).click();
+      await expect(page).toHaveURL(/\/audit$/);
+      await expect(page.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Calculate compensation" })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+  } finally { await browser.close(); }
+});
+
+test("judge authentication opens the dashboard account and signs out", {
+  timeout: 60000,
+  skip: !process.env.WAGEGUARD_JUDGE_EMAIL || !process.env.WAGEGUARD_JUDGE_PASSWORD ? "Judge credentials not configured" : false,
+}, async () => {
+  const browser = await chromium.launch({ channel });
+  try {
+    const page = await browser.newPage({ baseURL });
+    const headers = { Origin: new URL(baseURL).origin };
+    const signIn = await page.request.post("/api/auth", {
+      headers, data: { kind: "login", email: process.env.WAGEGUARD_JUDGE_EMAIL, password: process.env.WAGEGUARD_JUDGE_PASSWORD },
+    });
+    expect(signIn.status()).toBe(200);
+    expect((await signIn.json()).ok).toBe(true);
+    await page.goto("/account");
+    await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+    const audits = await page.request.get("/api/audits");
+    expect(audits.status()).toBe(200);
+    expect((await audits.json()).state).toBe("account");
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await expect(page.getByRole("link", { name: "Continue as guest" })).toBeVisible();
+  } finally { await browser.close(); }
+});
+
 test("worker can calculate, save, review, export and reset an audit", { timeout: 60000 }, async () => {
   const browser = await chromium.launch({ channel });
 

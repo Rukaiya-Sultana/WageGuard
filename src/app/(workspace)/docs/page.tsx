@@ -13,8 +13,16 @@ export default function DocsPage() {
       <p><T>WageGuard combines manual or OCR-assisted pay checks, reasons for flagged differences, a local action checklist, audit history, an English PDF report, and a bilingual worker rights centre.</T></p>
       <Link className="text-link" href="/audit"><T>Start a wage audit</T></Link>
     </section>
+    <section className="panel readable" id="judge-access"><h2><T>Judge demo access</T></h2>
+      <p><T>Guest auditing remains open without signing in. Use this shared demo account with synthetic data only. WageGuard has no separate admin role.</T></p>
+      <dl className="breakdown">
+        <div><dt><T>Email address</T></dt><dd><code>judge@wageguard.example</code></dd></div>
+        <div><dt><T>Password</T></dt><dd><code>WageGuard@Demo2026!</code></dd></div>
+      </dl>
+      <a className="text-link" href="https://wage-guard-two.vercel.app/login"><T>Sign in to the live demo</T></a>
+    </section>
     <section className="panel readable" id="setup"><h2><T>Implementation and setup</T></h2>
-+      <p><T>Accounts are optional. Signed-in workers can sync reviewed figures and checklist progress. Guest records stay separate unless you explicitly copy them from the Account page. Ask the organizer for private judge credentials if provided.</T></p>
+      <p><T>Accounts are optional. Signed-in workers can sync reviewed figures and checklist progress. Guest records stay separate unless you explicitly copy them from the Account page.</T></p>
       <p><T>The worker advisor provides labeled local guidance in English and Bangla. Configured AI requires sign-in and consent for sending the question, with a separate choice for audit amounts. Always check the cited official sources. AI can make mistakes.</T></p>
       <p><T>Reports can combine one selected audit per month in a portfolio. After one online visit prepares the app, the manual audit can run offline. Account pages, synced records, and AI responses are never stored in the offline cache.</T></p>
       <p><T>Supabase Auth and PostgreSQL row-level policies support optional accounts. A server-side OpenAI-compatible endpoint can power the optional advisor. Environment variables, database migration, and deployment instructions are in the README. The core guest workflow needs no keys.</T></p>

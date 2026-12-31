@@ -8,7 +8,7 @@ Wage-based workers in Bangladesh may need to piece together their basic pay, ove
 
 ## Working demonstration
 
-The bilingual guest workflow supports manual entries or English image OCR, explicit field review, deterministic pay calculations, explained findings, local action checklists, reports, and a multi-period evidence portfolio. The searchable rights centre links to government sources. The worker advisor offers deterministic guidance, with optional consent-based AI when configured and signed in. Optional Supabase accounts sync reviewed audit figures and checklist progress. Offline manual auditing works after the app has prepared its public shell online. Guests need no credentials; a precreated judge account may be shared privately to test sync.
+The bilingual guest workflow supports manual entries or English image OCR, explicit field review, deterministic pay calculations, explained findings, local action checklists, reports, and a multi-period evidence portfolio. The searchable rights centre links to government sources. The worker advisor offers deterministic guidance, with optional consent-based AI when configured and signed in. Optional Supabase accounts sync reviewed audit figures and checklist progress. Offline manual auditing works after the app has prepared its public shell online. Guests need no credentials. The dedicated judge account can be used to test sign-in and sync.
 
 The differentiator is the combination of in-browser scanning, explicit worker confirmation, and evidence requirements for line-item findings. A net difference alone cannot identify its cause. The intended impact is to help workers ask more specific questions about pay and preserve useful records, in line with the labour-rights focus of [UN Target 8.8](https://sdgs.un.org/goals/goal8). This describes a goal, with no claim of wages recovered or workers served.
 
@@ -23,8 +23,18 @@ OCR supports PNG and JPEG with English text. PDF imports and Bangla OCR are unsu
 ## Submission references
 
 - GitHub repository: [Rukaiya-Sultana/WageGuard](https://github.com/Rukaiya-Sultana/WageGuard)
-- Final live deployment URL: `<ADD_FINAL_DEPLOYMENT_URL>`
+- Live deployment: [WageGuard](https://wage-guard-two.vercel.app/)
+- Guest demo: [Start a wage audit](https://wage-guard-two.vercel.app/audit)
+- Judge account: [Sign in](https://wage-guard-two.vercel.app/login) · [Access instructions](https://wage-guard-two.vercel.app/docs#judge-access)
 - Final demo video URL: `<ADD_FINAL_VIDEO_URL>`
 - Final Git commit ID: `<ADD_FULL_COMMIT_ID>`
+
+### Public judge demo credentials (rulebook §3.1)
+
+- Login URL: <https://wage-guard-two.vercel.app/login>
+- Demo email: `judge@wageguard.example`
+- Demo password: `WageGuard@Demo2026!`
+
+Copy these credentials into the submission form. Use only synthetic records in the shared demo account. Guest auditing needs no credentials, and WageGuard has no separate admin role.
 
 After the final changes are approved, run `git status --short` to check for uncommitted changes. On the exact revision used for submission, run `git rev-parse HEAD` and copy the full commit ID. Confirm the GitHub revision and the commit shown on the live deployment match that ID. A commit ID does not include uncommitted work. Update this draft after the remaining phases.
